@@ -1,179 +1,170 @@
-# Modon MC — مدون MC
+# Modon MC
 
-تطبيق أندرويد صغير لاستيراد حزم ماينكرافت بيدروك (`.mcpack` / `.mcaddon` / `.mcworld`)
-من الموبايل، وتسليمها للعبة، والاحتفاظ بمكتبة تقدر ترجعلها في أي وقت.
+An Android app that imports Minecraft Bedrock packs from your phone, hands them to Minecraft through the game's own import flow, and keeps a library of everything you have imported.
 
-A small Android app that imports Minecraft Bedrock packs from the phone, hands
-them to the game, and keeps a library you can go back to.
+- Version 1.0.1 (versionCode 2)
+- Application ID `com.modonmc.app`
+- Android 8.0 (API 26) and later
 
----
+## What it does
 
-## بالعربي
+- **Import.** Pick a `.mcpack`, `.mcaddon` or `.mcworld` file from Downloads or a file manager. The app copies it into its own storage, records it in the library, then sends it to Minecraft.
+- **Hand it to the game.** The pack opens through Minecraft's own import flow, so the game does the installing. If Minecraft is not installed, the app says so and keeps the pack in the library.
+- **Library.** Every imported pack with its name, type, size, import date, and whether it has been sent to the game. Tap a row to send it again, offline. The row menu deletes it from the library.
 
-### التطبيق بيعمل إيه
+No account, no sign-in, and no network access: the app has no `INTERNET` permission and makes no requests. Everything it needs is the file you pick.
 
-- **المكتبة:** قايمة بكل الحزم اللي استوردتها، بكل واحدة اسمها ونوعها وحجمها وتاريخ
-  استيرادها وحالتها (اتسلمت للعبة ولا لسه). اضغط على أي حزمة وهيترجع تتبعت لماينكرافت
-  من غير نت. من القايمة تقدر تمسحها من المكتبة.
-- **استيراد:** تختار الملف من التنزيلات أو مدير الملفات، التطبيق ينسخه جوه مخزنه
-  الخاص، يسجله في المكتبة، وبعدين يبعته لماينكرافت. ولو ماينكرافت مش متسطّبة، بيقولك
-  كده بوضوح والحزمة تفضل محفوظة في المكتبة.
-- **الإعدادات:** اللغة (عربي / إنجليزي / حسب النظام)، المظهر (فاتح / غامق / حسب
-  النظام)، المساحة اللي المكتبة واخداها، مسح الملفات القديمة، وصف فيه الإصدار
-  ولينك المستودع.
+## Why it hands files to Minecraft instead of writing into the game folder
 
-### ليه المكتبة سجل خاص بالتطبيق؟
+Android 11 and later block every app from `Android/data/com.mojang.minecraftpe`. An app cannot write a pack into the game folder, and cannot read what the game has installed.
 
-أندرويد 11 (وما بعده) بيمنع أي تطبيق من القراءة أو الكتابة في مجلد ماينكرافت
-(`Android/data/com.mojang.minecraftpe`). يعني مستحيل تطبيق يستورد الحزمة مباشرة
-جوه اللعبة، أو يعرف إيه اللي اللعبة مسطّبته فعلاً.
-
-الطريقة الوحيدة المدعومة إن التطبيق يبعت ملف للعبة بـ `ACTION_VIEW` مع رابط
-`content://` من نوع FileProvider، وشرط إن الرابط ده ينتهي باسم الملف الحقيقي
-وامتداده:
+The supported route is an `ACTION_VIEW` intent carrying a `content://` URI from a `FileProvider`. Minecraft's own filter matches on the path suffix (`.mcpack`, `.mcaddon`, `.mcworld`, `.mctemplate`), so the URI must end with the real filename and its extension:
 
 ```
-content://com.modonmc.app.fileprovider/packs/desert_creatures_v1.2.mcaddon
+content://com.modonmc.app.fileprovider/packs/desert_creatures.mcaddon
 ```
 
-رابط MediaStore العادي مش بينفع لأنه مش بيحمل الاسم بالشكل ده. عشان كده التطبيق
-بيحفظ نسخته الخاصة جوه `filesDir/packs` وبيشاركها مع اللعبة من مكانه.
+A MediaStore URI does not carry the name that way. That is why the app keeps its own copy under `filesDir/packs` and serves it from there (see `res/xml/file_paths.xml` and `PackImporter.handToMinecraft`).
 
-معنى كده إن **المكتبة هي سجل التطبيق، مش مراية لماينكرافت شايفه**. لو مسحت حزمة من
-هنا، اللي جوه اللعبة مش بيتأثر. ولو عايز تعرف الحزمة اتفعّلت ولا لأ، ده بيحصل جوه
-اللعبة: افتح العالم ← تعديل ← الحزم ← فعّل.
+Details of the handoff:
 
-### إزاي تبني الـ APK على GitHub (من غير لابتوب)
+- The intent names `com.mojang.minecraftpe` directly instead of showing a chooser, because several apps claim `application/octet-stream`.
+- Read permission is granted twice: with `FLAG_GRANT_READ_URI_PERMISSION` and with an explicit `grantUriPermission` call, since some OEM builds drop the flag grant when the target package is named.
+- The URI is also attached as clip data, for pickers that only honour that.
+- `AndroidManifest.xml` declares `<queries>` for the game so the package resolver can see it on Android 11+.
+- If the game refuses the URI, the app falls back to the unrestricted intent, and a failure is reported instead of being swallowed.
 
-1. اعمل ريبو جديد اسمه `Modon-MC` على GitHub، وارفع محتويات الفولدر ده.
-2. افتح تاب **Actions** في الريبو.
-3. تشغيل `Build APK` بيبدأ لوحده مع كل push (أو دوس **Run workflow** يدوي).
-4. لما يخلص، نزّل الـ APK من **Artifacts**:
-   - `modon-mc-debug-apk` ← ده اللي تسطّبه على الموبايل.
-   - `modon-mc-release-apk` ← نسخة release موقعة بمفتاح debug للتجربة بس (مش للنشر
-     على Play).
-5. على الموبايل: افتح الـ APK واسمح بالتثبيت من مصدر غير معروف.
+So the library is the app's own record, not a mirror of the game. Deleting a row here leaves anything already inside Minecraft untouched. Whether a pack is enabled is only visible in the game.
 
-مفيش Gradle wrapper متعمّد في الريبو. الـ workflow بيستخدم
-`gradle/actions/setup-gradle` بنسخة Gradle مثبّتة (9.6.0) وبعدها بينادي `gradle`
-مباشرة، عشان ما تحتاجش ترفع `gradle-wrapper.jar`.
+## How an import runs
 
-### المواصفات
+1. You tap **Add add-on**, **Add resource pack** or **Add world** on the Import screen.
+2. The system file picker opens. It is opened with the wildcard type `*/*` on purpose: Android has no reliable MIME type for these extensions, and filtering would grey out the files we want. The app checks the extension itself and rejects anything else.
+3. The picked file is copied into the app's private storage, under a sanitised filename that keeps the original extension. A name that already exists gets a `-2`, `-3` suffix.
+4. `PackInspector` opens the copy as a zip and reads its `manifest.json` to find out what the file really contains, and to take the pack's display name from the manifest header.
+5. The row is written to `filesDir/library.json` and the pack is handed to Minecraft.
+6. The Import screen reports what happened: sent to the game, saved but Minecraft missing, saved but no app would open it, or the import failed. A saved pack can be sent again from the Library.
+
+## Screens
+
+Three tabs along the bottom, plus a help dialog reachable from the Library and Settings screens.
+
+**Library** (`ui/LibraryScreen.kt`)
+The list of imported packs, newest first, with a count. Each row shows the pack name, its type, its size, the import date, and a chip saying whether it has been sent to the game. Tapping a row sends it to Minecraft again; the overflow menu also offers deleting it, behind a confirmation. An empty library offers the import action. A note at the top says that enabling happens inside the world, with a link to the steps.
+
+**Import** (`ui/ImportScreen.kt`)
+Two entry points for packs, add-on and resource pack, plus a smaller button for worlds, each with a one-line hint about what that kind of file contains. Below them, the supported extensions. The screen then shows the state of the last import: preparing, a success card with the follow-up steps, or one of the failure cards, each with the right next action.
+
+**Settings** (`ui/SettingsScreen.kt`)
+Language (Arabic, English, or follow system), theme (light, dark, or follow system), the space the library uses, an action that deletes the saved copies and empties the library behind a confirmation, a how-it-works entry, and an About block with the version, the repository link and the licence.
+
+**How it works** (`ui/HelpDialog.kt`)
+Why enabling happens inside the game, why the app has no access to the game folder, what the library is and is not, and the four steps for enabling a pack in Minecraft.
+
+The app ships its strings in both Arabic and English: `res/values/strings.xml` holds the Arabic default, `res/values-en/strings.xml` the English one. Arabic is the first-run default and can be changed in Settings, which recreates the activity so the layout direction follows.
+
+## What a pack is, and how the app tells them apart
+
+`PackKind` comes from the extension and decides how the file is stored and labelled: `.mcworld`, `.mcaddon`, `.mcpack`.
+
+The extension cannot tell you what the file contains, so `PackInspector` reads the `manifest.json` inside the zip and looks at `modules[].type`:
+
+| Module types found | Reported as |
+|---|---|
+| `world_template` | World |
+| `resources` and `data`/`script` | Full add-on (behaviour and resources together) |
+| `data` or `script` | Behaviour pack |
+| `resources`, or `skin_pack` | Resource pack |
+| nothing readable | Unknown, labelled from the extension |
+
+It handles the layouts packs actually use: a single `manifest.json` at the root with several modules, a zip of folders that each carry their own manifest, and a `.mcaddon` that is a zip of nested `.mcpack` files. Reading is capped by entry count and byte size so a large or hostile archive cannot stall the import. A pack it cannot read is still handed to Minecraft, because the game is the only real authority on what it accepts.
+
+The tapped button is only an expectation. If the file turns out to be something else, the app still sends it and adds a note saying so.
+
+## Building it
+
+### On GitHub Actions
+
+The workflow in `.github/workflows/build.yml` builds on every push, and can also be started by hand from the Actions tab with **Run workflow**.
+
+It runs on `ubuntu-latest` and:
+
+1. Checks out the repo.
+2. Installs Temurin JDK 17.
+3. Installs a pinned Gradle 9.6.0 with `gradle/actions/setup-gradle`.
+4. Runs `gradle assembleDebug --no-daemon --stacktrace`.
+5. Runs `gradle assembleRelease --no-daemon --stacktrace` as a separate step, allowed to fail so a release-only problem never costs you the debug APK.
+
+### On your own machine
+
+You need JDK 17 and an Android SDK with platform 37 installed. There is deliberately no committed Gradle wrapper: the workflow installs Gradle itself so no `gradle-wrapper.jar` has to live in the repo. Locally, use any Gradle 9.6.0 install:
+
+```
+gradle assembleDebug
+```
+
+The APK lands in `app/build/outputs/apk/debug/`.
+
+### The two artifacts
+
+Each run uploads:
+
+- **`modon-mc-debug-apk`** from `app/build/outputs/apk/debug/`. This is the one to install on a phone. The run fails if no APK is produced.
+- **`modon-mc-release-apk`** from `app/build/outputs/apk/release/`. The release build type is signed with the debug key so CI always produces an installable file without a committed keystore. It is for testing only, not for publishing.
+
+Install by opening the APK on the phone and allowing installs from that source. Because the debug key differs between machines, uninstall an older build before installing a new one signed elsewhere.
+
+## Stack
 
 | | |
 |---|---|
-| اللغة | Kotlin + Jetpack Compose + Material 3 |
-| الموديولات | موديول واحد `:app`، باكدج `com.modonmc.app` |
-| minSdk / targetSdk / compileSdk | 26 / 37 / 37 (أندرويد 17، أحدث نسخة مستقرة) |
-| AGP / Gradle / Kotlin | 9.5.3 / 9.6.0 / 2.2.10 (Kotlin المدمج في AGP 9) |
-| التخزين | ملف JSON واحد في مخزن التطبيق (`filesDir/library.json`) + نسخ الحزم في `filesDir/packs` |
-| الخط | IBM Plex Sans Arabic مرفق في `res/font` (رخصة OFL) |
+| Language | Kotlin with Jetpack Compose and Material 3 |
+| Modules | one `:app` module |
+| minSdk / targetSdk / compileSdk | 26 / 37 / 37 |
+| Android Gradle Plugin | 9.5.3, with its built-in Kotlin |
+| Gradle | 9.6.0 |
+| Kotlin Compose plugin | 2.2.10 |
+| Compose BOM | 2025.10.01 |
+| Java level | 17 |
+| Storage | `filesDir/library.json` for the index, `filesDir/packs/` for the copies |
+| Font | IBM Plex Sans Arabic, bundled in `res/font` |
 
-### هيكل المشروع
-
-```
-app/src/main/java/com/modonmc/app/
-├── MainActivity.kt          // النافيجيشن، اللغة، المظهر
-├── data/
-│   ├── PackItem.kt          // موديل الحزمة وأنواعها
-│   ├── LibraryStore.kt      // قراءة/كتابة library.json + المساحة
-│   ├── SettingsStore.kt     // اللغة والمظهر
-│   └── PackImporter.kt      // النسخ + FileProvider + ACTION_VIEW
-└── ui/
-    ├── LibraryScreen.kt     ├── ImportScreen.kt
-    ├── SettingsScreen.kt    ├── HelpDialog.kt
-    ├── Components.kt        └── theme/Theme.kt
-```
-
-### حدود النسخة الأولى
-
-- مفيش تحميل من لينك، ومفيش قراءة لبيانات جوه الحزمة (نوعها ونسختها). النوع
-  بيتحدد من الامتداد بس.
-- شاشة تفاصيل الحزمة وشاشة "إيه اللي حصل" مش موجودين في النسخة دي.
-- منتقي الملفات بيعرض كل الملفات، لأن أندرويد بيفلتر بنوع الملف (MIME) مش بالامتداد،
-  وملفات `.mcpack` عادة بتتعرف كـ `application/octet-stream`. التطبيق بيتحقق من
-  الامتداد بنفسه وبيرفض أي حاجة مش حزمة.
-- التفعيل والمسح جوه اللعبة، زي ما الشرح فوق.
-
-### الرخصة
-
-MIT — شوف ملف [LICENSE](LICENSE).
-
----
-
-## In English
-
-### What it does
-
-- **Library:** every imported pack with its name, type, size, import date and
-  whether it has been handed to the game. Tap a row to send it to Minecraft
-  again, offline. A row menu deletes it from the library.
-- **Import:** pick a file from Downloads or a file manager. The app copies it
-  into its own storage, records it in the library, then hands it to Minecraft.
-  If Minecraft is not installed you get a clear message and the pack stays in
-  the library.
-- **Settings:** language (Arabic / English / follow system), theme (light /
-  dark / follow system), the space the library uses, a clear-old-files action,
-  and an About row with the version and the repository link.
-
-### Why the library is the app's own record
-
-Android 11 and later block every app from the Minecraft folder
-(`Android/data/com.mojang.minecraftpe`). An app cannot install a pack into the
-game directly, and cannot see what the game has installed.
-
-The only supported route is an `ACTION_VIEW` intent carrying a `content://` URI
-from a FileProvider, and that URI must end with the real filename and its
-extension:
+## Project layout
 
 ```
-content://com.modonmc.app.fileprovider/packs/desert_creatures_v1.2.mcaddon
+app/src/main/
+├── AndroidManifest.xml            package queries, FileProvider, single activity
+├── java/com/modonmc/app/
+│   ├── MainActivity.kt            tabs, import flow, language and theme
+│   ├── data/
+│   │   ├── PackItem.kt            PackKind and PackContent models, library row
+│   │   ├── PackRequest.kt         which entry point was tapped
+│   │   ├── PackInspector.kt       manifest.json reading and classification
+│   │   ├── PackImporter.kt        copy, FileProvider URI, ACTION_VIEW handoff
+│   │   ├── LibraryStore.kt        library.json read/write, delete, storage totals
+│   │   └── SettingsStore.kt       language and theme in SharedPreferences
+│   └── ui/
+│       ├── LibraryScreen.kt       the list and its row menu
+│       ├── ImportScreen.kt        entry points and import result cards
+│       ├── SettingsScreen.kt      language, theme, storage, about
+│       ├── HelpDialog.kt          how it works, and the enabling steps
+│       ├── Components.kt          shared cards, chips, buttons, formatters
+│       └── theme/Theme.kt         colours, type, light and dark schemes
+└── res/
+    ├── values/strings.xml         Arabic strings (default locale)
+    ├── values-en/strings.xml      English strings
+    ├── xml/file_paths.xml         the FileProvider path that keeps the filename
+    └── font/                      bundled font family
 ```
 
-A plain MediaStore URI does not carry the name that way, which is why the app
-keeps its own copy under `filesDir/packs` and shares it from there.
+## Limits in this version
 
-So **the library is the app's record, not a mirror of the game**. Deleting an
-entry here does not touch anything inside Minecraft, and whether a pack is
-actually enabled is only visible in the game: open the world, Edit, Packs,
-Enable.
+- **No download from a link.** The app imports a file you already have on the phone. There is no browser, no catalogue and no network code.
+- **No reading of the game's state.** The library records what this app imported and whether it handed the file over; it cannot see what Minecraft has installed or enabled.
+- **Enabling and removing stay in the game.** Open the world, tap Edit, open Packs, pick the pack and activate it.
+- **The picker shows every file,** because the platform filters by MIME type rather than extension. The app rejects anything that is not `.mcpack`, `.mcaddon` or `.mcworld`.
+- **No pack detail screen and no history of past imports** beyond the row status.
 
-### Building the APK on GitHub (no laptop needed)
+## Licence
 
-1. Create a repo named `Modon-MC` on GitHub and push this folder.
-2. Open the **Actions** tab.
-3. `Build APK` runs on every push, or start it with **Run workflow**.
-4. When it finishes, download the APK from **Artifacts**:
-   - `modon-mc-debug-apk` — this is the one to install.
-   - `modon-mc-release-apk` — a release build signed with the debug key, for
-     testing only (not for Play).
-5. On the phone, open the APK and allow installing from unknown sources.
-
-There is deliberately no committed Gradle wrapper. The workflow uses
-`gradle/actions/setup-gradle` with a pinned Gradle version (9.6.0) and then
-calls `gradle` directly, so no `gradle-wrapper.jar` has to be committed.
-
-### Stack
-
-| | |
-|---|---|
-| Language | Kotlin + Jetpack Compose + Material 3 |
-| Modules | single `:app` module, package `com.modonmc.app` |
-| minSdk / targetSdk / compileSdk | 26 / 37 / 37 (Android 17, current stable) |
-| AGP / Gradle / Kotlin | 9.5.3 / 9.6.0 / 2.2.10 (AGP 9 built-in Kotlin) |
-| Storage | one JSON file in app storage (`filesDir/library.json`) plus copies in `filesDir/packs` |
-| Font | IBM Plex Sans Arabic bundled in `res/font` (OFL) |
-
-### Limits in this version
-
-- No download-from-link and no reading of pack metadata inside the file; the
-  type comes from the extension.
-- The pack detail screen and the "what happened" screen are not included yet.
-- The file picker shows all files: Android filters by MIME type, not extension, and
-  `.mcpack` files usually report `application/octet-stream`. The app checks the
-  extension itself and rejects anything that is not a pack.
-- Enabling and uninstalling stay inside the game.
-
-### Licence
-
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

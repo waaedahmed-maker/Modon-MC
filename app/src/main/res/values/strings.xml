@@ -49,8 +49,8 @@
     <!-- Delete / clear dialogs -->
     <string name="delete_title">تمسح الحزمة من المكتبة؟</string>
     <string name="delete_body">هتتشال من المكتبة والنسخة المحفوظة في التطبيق هتتمسح. اللي جوه ماينكرافت مش هيتأثر.</string>
-    <string name="clear_title">تمسح كل المكتبة؟</string>
-    <string name="clear_body">السجل والملفات المحفوظة هيتمسحوا من التطبيق. الحزم اللي جوه ماينكرافت مش هتتأثر.</string>
+    <string name="clear_title">تمسح الملفات المحفوظة؟</string>
+    <string name="clear_body">النسخ المحفوظة في التطبيق هتتمسح والمساحة هتتفضّى، والسجل هيفضل في المكتبة. الحزم اللي جوه ماينكرافت مش هتتأثر.</string>
 
     <!-- Import -->
     <string name="import_title">استيراد</string>
@@ -76,6 +76,22 @@
     <string name="error_launch_failed">ماينكرافت موجودة بس ما فتحتش الحزمة. افتح اللعبة يدوي وجرّب تاني من المكتبة.</string>
     <string name="error_no_handler_title">مفيش تطبيق يفتح النوع ده</string>
     <string name="error_no_handler_body">الحزمة محفوظة في المكتبة، بس مفيش تطبيق على الجهاز بيفتح الملف ده. اتأكد إن ماينكرافت متسطبة.</string>
+
+    <!-- Download from a link -->
+    <string name="import_link_title">من لينك</string>
+    <string name="import_link_body">الصق لينك مباشر لملف .mcaddon أو .mcpack أو .mcworld.</string>
+    <string name="import_link_hint">https://example.com/pack.mcaddon</string>
+    <string name="import_link_note">اللينك المباشر بس. لو اللينك صفحة تحميل، التطبيق هيقولك كده، وتنزّل الملف من المتصفح وتستورده من «من ملف».</string>
+    <string name="action_download">نزّل</string>
+    <string name="action_cancel_download">إلغاء التنزيل</string>
+    <string name="import_downloading">بننزّل الحزمة…</string>
+    <string name="import_downloading_percent">بننزّل الحزمة… %1$d%%</string>
+    <string name="error_not_a_link">ده مش لينك. الصق لينك بيبدأ بـ https:// أو http://.</string>
+    <string name="error_html_page">اللينك ده بيفتح صفحة ويب، مش ملف حزمة. التطبيق بينزّل الملف نفسه بس، والصفحة دي مش بتنزّله. افتح اللينك في المتصفح، دوس على زرار التحميل، وبعدين استورد الملف من «استيراد» ← «من ملف». ولو المتصفح نزّل الملف، تقدر كمان تشاركه للتطبيق من زرار المشاركة.</string>
+    <string name="error_too_large">الملف أكبر من الحد المسموح (%1$s). نزّله على الكمبيوتر أو اختار حزمة أصغر.</string>
+    <string name="error_download_failed">التنزيل ما كملش. اتأكد من الاتصال واللينك وجرّب تاني.</string>
+    <string name="error_download_cancelled">اتلغى التنزيل. مفيش حاجة اتسجلت في المكتبة.</string>
+    <string name="library_file_cleared">النسخة المحفوظة اتشالت — استوردها تاني لو محتاجها.</string>
 
     <!-- Settings -->
     <string name="settings_title">الإعدادات</string>
@@ -105,6 +121,8 @@
     <string name="help_no_folder_body">أندرويد بيمنع أي تطبيق يدخل مجلد ماينكرافت، عشان كده التطبيق بيحفظ نسخة عنده ويبعتها للعبة بأمان.</string>
     <string name="help_library_title">المكتبة سجل، مش مراية</string>
     <string name="help_library_body">تقدر تعيد تسليم أي حزمة للعبة في أي وقت من غير نت. ولو مسحتها من هنا، اللي جوه ماينكرافت مش هيتأثر.</string>
+    <string name="help_link_title">لينك أو مشاركة</string>
+    <string name="help_link_body">لو معاك لينك مباشر للملف، الصقه في «استيراد» ← «من لينك» والتطبيق ينزّله ويستورده. ولو نزّلت الملف من المتصفح، شاركه للتطبيق من زرار المشاركة وهو هيعمل نفس الحاجة. اللينكات اللي بتفتح صفحة تحميل مش بتشتغل كده، والتطبيق هيقولك تنزّل الملف من الصفحة وتستورده من ملف.</string>
     <string name="help_steps_title">خطوات التفعيل جوه ماينكرافت</string>
     <string name="help_step_1">افتح ماينكرافت وروح للعالم بتاعك</string>
     <string name="help_step_2">اضغط على تعديل العالم</string>

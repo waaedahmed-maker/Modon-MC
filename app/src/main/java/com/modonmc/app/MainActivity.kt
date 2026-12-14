@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -31,13 +32,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.modonmc.app.data.HandoffResult
+import com.modonmc.app.data.ImportError
 import com.modonmc.app.data.ImportOutcome
+import com.modonmc.app.data.LinkDownloader
 import com.modonmc.app.data.LibraryStore
 import com.modonmc.app.data.PackContent
 import com.modonmc.app.data.PackImporter
 import com.modonmc.app.data.PackItem
 import com.modonmc.app.data.PackRequest
 import com.modonmc.app.data.SettingsStore
+import com.modonmc.app.data.toImportError
 import com.modonmc.app.ui.HelpDialog
 import com.modonmc.app.ui.ImportScreen
 import com.modonmc.app.ui.ImportUiState
@@ -45,7 +49,9 @@ import com.modonmc.app.ui.LibraryScreen
 import com.modonmc.app.ui.REPO_URL
 import com.modonmc.app.ui.SettingsScreen
 import com.modonmc.app.ui.theme.ModonTheme
+import java.io.File
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 private enum class AppScreen { LIBRARY, IMPORT, SETTINGS }
 
@@ -61,11 +67,16 @@ class MainActivity : ComponentActivity() {
     private var languageMode by mutableStateOf(SettingsStore.SYSTEM)
     private var storageBytes by mutableStateOf(0L)
     private var storageFiles by mutableStateOf(0)
+    private var missingFiles by mutableStateOf<Set<String>>(emptySet())
     private var showHelp by mutableStateOf(false)
     private var message by mutableStateOf<String?>(null)
 
     /** Which entry point opened the picker, so the result can be compared to it. */
     private var pendingRequest = PackRequest.ADDON
+
+    /** Set while a download runs; the downloader polls it between chunks. */
+    private var downloadCancel: AtomicBoolean? = null
+    private var downloadThread: Thread? = null
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) startImport(pendingRequest, uri)
@@ -110,10 +121,13 @@ class MainActivity : ComponentActivity() {
                     languageMode = languageMode,
                     storageBytes = storageBytes,
                     storageFiles = storageFiles,
+                    missingFiles = missingFiles,
                     showHelp = showHelp,
                     message = message,
                     onScreen = { screen = it },
                     onPick = { request -> launchPicker(request) },
+                    onDownload = { link -> startDownload(link) },
+                    onCancelDownload = { cancelDownload() },
                     onOpen = { openPack(it) },
                     onDelete = { deletePack(it) },
                     onResetImport = { importState = ImportUiState.Idle },
@@ -127,6 +141,141 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+
+        // A share or an "open with" that launched the app.
+        handleIncoming(intent)
+    }
+
+    /** singleTop in the manifest: a second share arrives here, not in onCreate. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncoming(intent)
+    }
+
+    override fun onDestroy() {
+        downloadCancel?.set(true)
+        super.onDestroy()
+    }
+
+    /**
+     * One place for both share-sheet shapes the manifest accepts:
+     *
+     *  - ACTION_SEND with EXTRA_STREAM is a file shared from another app
+     *    (a browser download, a file manager, a chat). It goes straight into the
+     *    normal import path, so it lands in the library exactly like a picked
+     *    file.
+     *  - ACTION_SEND with only EXTRA_TEXT is a link shared from a browser or a
+     *    chat. The link is pulled out of the text and downloaded.
+     *  - ACTION_VIEW with a content:// or file:// URI is "open with". An http
+     *    link is downloaded; anything else is treated as a file.
+     */
+    private fun handleIncoming(intent: Intent?) {
+        if (intent == null) return
+        when (intent.action) {
+            Intent.ACTION_SEND -> {
+                val stream: Uri? =
+                    IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                if (stream != null) {
+                    startImport(PackRequest.ADDON, stream)
+                    return
+                }
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+                if (text.isNullOrBlank()) {
+                    screen = AppScreen.IMPORT
+                    importState = ImportUiState.Failure(ImportError.NOT_A_LINK)
+                } else {
+                    startDownload(text)
+                }
+            }
+
+            Intent.ACTION_VIEW -> {
+                val uri = intent.data
+                if (uri == null) {
+                    screen = AppScreen.IMPORT
+                    importState = ImportUiState.Failure(ImportError.NOT_A_LINK)
+                    return
+                }
+                val scheme = uri.scheme?.lowercase()
+                if (scheme == "http" || scheme == "https") {
+                    startDownload(uri.toString())
+                } else {
+                    startImport(PackRequest.ADDON, uri)
+                }
+            }
+
+            else -> Unit
+        }
+    }
+
+    /**
+     * Downloads a link on a background thread, then runs the downloaded file
+     * through the same import and handoff as a picked one.
+     */
+    private fun startDownload(raw: String) {
+        screen = AppScreen.IMPORT
+
+        val link = LinkDownloader.extractLink(raw)
+        if (link == null) {
+            importState = ImportUiState.Failure(ImportError.NOT_A_LINK)
+            return
+        }
+
+        // Only one download at a time; a second one cancels the first.
+        downloadCancel?.set(true)
+        val token = AtomicBoolean(false)
+        downloadCancel = token
+        importState = ImportUiState.Downloading(-1)
+
+        val tempDir = File(cacheDir, "downloads")
+        var lastProgress = -2
+
+        downloadThread = Thread {
+            val result = LinkDownloader.download(
+                rawUrl = link,
+                tempDir = tempDir,
+                onProgress = { percent ->
+                    if (percent != lastProgress) {
+                        lastProgress = percent
+                        runOnUiThread {
+                            if (importState is ImportUiState.Downloading) {
+                                importState = ImportUiState.Downloading(percent)
+                            }
+                        }
+                    }
+                },
+                cancelled = token
+            )
+
+            when (result) {
+                is LinkDownloader.Result.Success -> {
+                    val outcome = PackImporter.importDownloaded(
+                        applicationContext,
+                        result.file,
+                        result.fileName,
+                        store
+                    )
+                    runOnUiThread { finishImport(PackRequest.ADDON, outcome) }
+                }
+
+                is LinkDownloader.Result.Failure -> runOnUiThread {
+                    if (token.get()) {
+                        importState = ImportUiState.Failure(ImportError.CANCELLED)
+                    } else {
+                        importState = ImportUiState.Failure(result.error.toImportError())
+                    }
+                }
+
+                LinkDownloader.Result.Cancelled -> runOnUiThread {
+                    importState = ImportUiState.Failure(ImportError.CANCELLED)
+                }
+            }
+        }.also { it.start() }
+    }
+
+    private fun cancelDownload() {
+        downloadCancel?.set(true)
+        importState = ImportUiState.Failure(ImportError.CANCELLED)
     }
 
     /**
@@ -225,7 +374,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun clearFiles() {
-        packs = store.clearAll()
+        // Keeps the rows and deletes the copies, which is what the label, the
+        // description and the confirmation all say.
+        packs = store.clearCopies()
         refreshStorage()
     }
 
@@ -251,6 +402,7 @@ class MainActivity : ComponentActivity() {
     private fun refreshStorage() {
         storageBytes = store.storageBytes()
         storageFiles = store.storageFileCount()
+        missingFiles = store.missingFileIds()
     }
 }
 
@@ -263,10 +415,13 @@ private fun AppRoot(
     languageMode: String,
     storageBytes: Long,
     storageFiles: Int,
+    missingFiles: Set<String>,
     showHelp: Boolean,
     message: String?,
     onScreen: (AppScreen) -> Unit,
     onPick: (PackRequest) -> Unit,
+    onDownload: (String) -> Unit,
+    onCancelDownload: () -> Unit,
     onOpen: (PackItem) -> Unit,
     onDelete: (PackItem) -> Unit,
     onResetImport: () -> Unit,
@@ -320,6 +475,7 @@ private fun AppRoot(
             when (screen) {
                 AppScreen.LIBRARY -> LibraryScreen(
                     packs = packs,
+                    missingFiles = missingFiles,
                     onImport = { onScreen(AppScreen.IMPORT) },
                     onOpen = onOpen,
                     onDelete = onDelete,
@@ -329,6 +485,8 @@ private fun AppRoot(
                 AppScreen.IMPORT -> ImportScreen(
                     state = importState,
                     onPick = onPick,
+                    onDownload = onDownload,
+                    onCancelDownload = onCancelDownload,
                     onOpen = onOpen,
                     onReset = onResetImport
                 )

@@ -46,6 +46,7 @@ import com.modonmc.app.ui.theme.ModonMonoFamily
 @Composable
 fun LibraryScreen(
     packs: List<PackItem>,
+    missingFiles: Set<String>,
     onImport: () -> Unit,
     onOpen: (PackItem) -> Unit,
     onDelete: (PackItem) -> Unit,
@@ -108,6 +109,7 @@ fun LibraryScreen(
             items(items = packs, key = { it.id }) { pack ->
                 PackRow(
                     pack = pack,
+                    fileMissing = pack.id in missingFiles,
                     onOpen = { onOpen(pack) },
                     onDelete = { pendingDelete = pack }
                 )
@@ -145,7 +147,12 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun PackRow(pack: PackItem, onOpen: () -> Unit, onDelete: () -> Unit) {
+private fun PackRow(
+    pack: PackItem,
+    fileMissing: Boolean,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit
+) {
     var menuOpen by remember { mutableStateOf(false) }
     val kindLabel = packLabel(pack)
 
@@ -196,6 +203,16 @@ private fun PackRow(pack: PackItem, onOpen: () -> Unit, onDelete: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                // The copy is gone, either because "Clear old files" freed the
+                // space or because it was removed elsewhere. The row stays, and
+                // says what to do about it.
+                if (fileMissing) {
+                    Text(
+                        text = stringResource(R.string.library_file_cleared),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
 
             StatusChip(

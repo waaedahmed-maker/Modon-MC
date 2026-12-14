@@ -8,21 +8,32 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.modonmc.app.R
 import com.modonmc.app.data.HandoffResult
 import com.modonmc.app.data.ImportError
+import com.modonmc.app.data.LinkDownloader
 import com.modonmc.app.data.PackContent
 import com.modonmc.app.data.PackItem
 import com.modonmc.app.data.PackRequest
@@ -32,6 +43,9 @@ import com.modonmc.app.ui.theme.ModonSemantic
 sealed class ImportUiState {
     object Idle : ImportUiState()
     object Copying : ImportUiState()
+
+    /** [percent] is 0..100, or -1 while the server has not said how big the file is. */
+    data class Downloading(val percent: Int) : ImportUiState()
 
     data class Success(
         val item: PackItem,
@@ -47,9 +61,13 @@ sealed class ImportUiState {
 fun ImportScreen(
     state: ImportUiState,
     onPick: (PackRequest) -> Unit,
+    onDownload: (String) -> Unit,
+    onCancelDownload: () -> Unit,
     onOpen: (PackItem) -> Unit,
     onReset: () -> Unit
 ) {
+    var link by rememberSaveable { mutableStateOf("") }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -125,6 +143,54 @@ fun ImportScreen(
             )
         }
 
+        // The second entry point: a direct link. Most sites answer a link with
+        // their download page, so the note under the field sets that
+        // expectation before the user hits download.
+        SectionCard {
+            Text(
+                text = stringResource(R.string.import_link_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.import_link_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            OutlinedTextField(
+                value = link,
+                onValueChange = { link = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.import_link_hint)) },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done
+                ),
+                textStyle = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = ModonMonoFamily,
+                    textDirection = TextDirection.Ltr
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+            )
+            PillButton(
+                text = stringResource(R.string.action_download),
+                onClick = { onDownload(link) },
+                enabled = link.isNotBlank(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+            )
+            Text(
+                text = stringResource(R.string.import_link_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+
         when (state) {
             is ImportUiState.Idle -> Unit
 
@@ -141,16 +207,44 @@ fun ImportScreen(
                 )
             }
 
+            is ImportUiState.Downloading -> SectionCard {
+                Text(
+                    text = if (state.percent >= 0) {
+                        stringResource(R.string.import_downloading_percent, state.percent)
+                    } else {
+                        stringResource(R.string.import_downloading)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (state.percent >= 0) {
+                    LinearProgressIndicator(
+                        progress = { state.percent / 100f },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                    )
+                } else {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                    )
+                }
+                PillOutlinedButton(
+                    text = stringResource(R.string.action_cancel_download),
+                    onClick = onCancelDownload,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+
             is ImportUiState.Failure -> ResultCard(tone = ResultTone.ERROR) {
                 Text(
                     text = stringResource(R.string.import_failed_title),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = when (state.error) {
-                        ImportError.WRONG_TYPE -> stringResource(R.string.error_wrong_type)
-                        ImportError.COPY_FAILED -> stringResource(R.string.error_copy_failed)
-                    },
+                    text = importErrorText(state.error),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -317,4 +411,19 @@ private fun ResultCard(tone: ResultTone, content: @Composable () -> Unit) {
             }
         }
     }
+}
+
+/** One message per failure, in the language the app is set to. */
+@Composable
+private fun importErrorText(error: ImportError): String = when (error) {
+    ImportError.WRONG_TYPE -> stringResource(R.string.error_wrong_type)
+    ImportError.COPY_FAILED -> stringResource(R.string.error_copy_failed)
+    ImportError.NOT_A_LINK -> stringResource(R.string.error_not_a_link)
+    ImportError.HTML_PAGE -> stringResource(R.string.error_html_page)
+    ImportError.TOO_LARGE -> stringResource(
+        R.string.error_too_large,
+        formatBytes(LinkDownloader.MAX_BYTES)
+    )
+    ImportError.DOWNLOAD_FAILED -> stringResource(R.string.error_download_failed)
+    ImportError.CANCELLED -> stringResource(R.string.error_download_cancelled)
 }

@@ -37,6 +37,10 @@ fun HelpDialog(onDismiss: () -> Unit) {
                     title = stringResource(R.string.help_library_title),
                     body = stringResource(R.string.help_library_body)
                 )
+                HelpBlock(
+                    title = stringResource(R.string.help_link_title),
+                    body = stringResource(R.string.help_link_body)
+                )
                 Text(
                     text = stringResource(R.string.help_steps_title),
                     style = MaterialTheme.typography.titleMedium,

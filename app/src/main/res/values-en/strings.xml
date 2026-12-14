@@ -47,8 +47,8 @@
     <!-- Delete / clear dialogs -->
     <string name="delete_title">Delete this pack from the library?</string>
     <string name="delete_body">It leaves the library and the copy saved by the app is deleted. Anything already inside Minecraft is not affected.</string>
-    <string name="clear_title">Clear the whole library?</string>
-    <string name="clear_body">The list and the saved copies are removed from the app. Packs inside Minecraft are not affected.</string>
+    <string name="clear_title">Clear the saved files?</string>
+    <string name="clear_body">The copies saved in the app are deleted and the space is freed, and the list stays in the library. Packs inside Minecraft are not affected.</string>
 
     <!-- Import -->
     <string name="import_title">Import</string>
@@ -74,6 +74,22 @@
     <string name="error_launch_failed">Minecraft is installed but did not take the pack. Open the game yourself and try again from the library.</string>
     <string name="error_no_handler_title">No app can open this kind of file</string>
     <string name="error_no_handler_body">The pack is saved in the library, but no app on this device opens this file. Check that Minecraft is installed.</string>
+
+    <!-- Download from a link -->
+    <string name="import_link_title">From a link</string>
+    <string name="import_link_body">Paste a direct link to a .mcaddon, .mcpack or .mcworld file.</string>
+    <string name="import_link_hint">https://example.com/pack.mcaddon</string>
+    <string name="import_link_note">Direct links only. If the link opens a download page, the app says so, and you download the file in the browser and import it from a file.</string>
+    <string name="action_download">Download</string>
+    <string name="action_cancel_download">Cancel download</string>
+    <string name="import_downloading">Downloading the pack…</string>
+    <string name="import_downloading_percent">Downloading the pack… %1$d%%</string>
+    <string name="error_not_a_link">That is not a link. Paste one that starts with https:// or http://.</string>
+    <string name="error_html_page">That link opens a web page, not a pack file. The app only downloads the file itself, and this page does not send one. Open the link in your browser, tap the download button there, then import the file from a file. If the browser downloaded it, you can also share the file to this app.</string>
+    <string name="error_too_large">The file is larger than the limit (%1$s). Download it on a computer or pick a smaller pack.</string>
+    <string name="error_download_failed">The download did not finish. Check the connection and the link, then try again.</string>
+    <string name="error_download_cancelled">The download was cancelled. Nothing was added to the library.</string>
+    <string name="library_file_cleared">The saved copy was cleared. Import it again if you need it.</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -103,6 +119,8 @@
     <string name="help_no_folder_body">Android blocks every app from the Minecraft folder, so the app keeps its own copy and sends it to the game safely.</string>
     <string name="help_library_title">The library is a record, not a mirror</string>
     <string name="help_library_body">You can hand any pack to the game again at any time, offline. Deleting it here does not touch anything inside Minecraft.</string>
+    <string name="help_link_title">A link, or a share</string>
+    <string name="help_link_body">If you have a direct link to the file, paste it in Import, From a link, and the app downloads and imports it. If you downloaded the file in your browser, share it to the app and it does the same thing. Links that open a download page do not work that way: the app says so, and you download the file from the page and import it from a file.</string>
     <string name="help_steps_title">Enabling inside Minecraft</string>
     <string name="help_step_1">Open Minecraft and go to your world</string>
     <string name="help_step_2">Tap Edit on the world</string>

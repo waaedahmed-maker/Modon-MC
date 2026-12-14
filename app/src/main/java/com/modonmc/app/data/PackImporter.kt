@@ -12,7 +12,25 @@ import androidx.core.content.FileProvider
 import java.io.File
 import java.util.UUID
 
-enum class ImportError { WRONG_TYPE, COPY_FAILED }
+enum class ImportError {
+    WRONG_TYPE,
+    COPY_FAILED,
+
+    /** The pasted text is not an http or https link. */
+    NOT_A_LINK,
+
+    /** The link answered with a web page, not a pack file. */
+    HTML_PAGE,
+
+    /** The download is bigger than [LinkDownloader.MAX_BYTES]. */
+    TOO_LARGE,
+
+    /** The network failed, the server refused, or the redirect chain ran away. */
+    DOWNLOAD_FAILED,
+
+    /** The user cancelled the download. */
+    CANCELLED
+}
 
 sealed class HandoffResult {
     object Launched : HandoffResult()
@@ -92,8 +110,19 @@ object PackImporter {
             return ImportOutcome.Failure(ImportError.COPY_FAILED)
         }
 
-        // Read the pack's own manifest so the library shows what the file
-        // really is, not what its extension guessed.
+        return record(target, originalName, kind, store)
+    }
+
+    /**
+     * Reads the pack's own manifest so the library shows what the file really
+     * is, not what its extension guessed, then writes the row.
+     */
+    private fun record(
+        target: File,
+        originalName: String,
+        kind: PackKind,
+        store: LibraryStore
+    ): ImportOutcome {
         val info = PackInspector.inspect(target, kind)
 
         val item = PackItem(
@@ -109,6 +138,53 @@ object PackImporter {
         store.add(item)
 
         return ImportOutcome.Success(item)
+    }
+
+    /**
+     * Finishes a download: the temp file is moved into the library under a
+     * sanitised name that keeps the real extension, inspected, and recorded.
+     *
+     * This is the same landing place as a picked file, so the handoff to
+     * Minecraft is the identical FileProvider route and nothing downstream has
+     * to know where the bytes came from.
+     */
+    fun importDownloaded(
+        context: Context,
+        tempFile: File,
+        downloadedName: String,
+        store: LibraryStore
+    ): ImportOutcome {
+        val kind = PackKind.fromFileName(downloadedName)
+            ?: return ImportOutcome.Failure(ImportError.WRONG_TYPE).also {
+                runCatching { tempFile.delete() }
+            }
+
+        val target = try {
+            val dir = store.packsDir()
+            uniqueFile(dir, sanitizeFileName(downloadedName, kind))
+        } catch (e: Exception) {
+            runCatching { tempFile.delete() }
+            return ImportOutcome.Failure(ImportError.COPY_FAILED)
+        }
+
+        try {
+            tempFile.inputStream().use { source ->
+                target.outputStream().use { sink -> source.copyTo(sink) }
+            }
+        } catch (e: Exception) {
+            runCatching { target.delete() }
+            runCatching { tempFile.delete() }
+            return ImportOutcome.Failure(ImportError.COPY_FAILED)
+        } finally {
+            runCatching { tempFile.delete() }
+        }
+
+        if (target.length() <= 0L) {
+            runCatching { target.delete() }
+            return ImportOutcome.Failure(ImportError.COPY_FAILED)
+        }
+
+        return record(target, downloadedName, kind, store)
     }
 
     /** Re-sends an existing library entry to Minecraft. */

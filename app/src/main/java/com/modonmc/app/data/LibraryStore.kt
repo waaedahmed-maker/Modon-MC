@@ -58,13 +58,24 @@ class LibraryStore(private val context: Context) {
         return items
     }
 
-    /** Removes every stored copy and empties the library. */
-    fun clearAll(): List<PackItem> {
+    /**
+     * Deletes every stored copy and keeps the library rows.
+     *
+     * This is what the Settings copy promises ("clears the saved copies and
+     * keeps the list"), so the behaviour follows the words: the space is freed,
+     * the record of what was imported stays, and a row whose copy is gone says
+     * so and can be imported again. Deleting a single row from the Library menu
+     * still removes both.
+     */
+    fun clearCopies(): List<PackItem> {
         val dir = packsDir()
         dir.listFiles()?.forEach { runCatching { it.delete() } }
-        save(emptyList())
-        return emptyList()
+        return load()
     }
+
+    /** Ids of rows whose stored copy is no longer on disk. */
+    fun missingFileIds(): Set<String> =
+        load().filterNot { fileFor(it).exists() }.map { it.id }.toSet()
 
     fun fileFor(item: PackItem): File = File(packsDir(), item.fileName)
 

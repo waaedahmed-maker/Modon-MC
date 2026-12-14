@@ -1,18 +1,20 @@
 # Modon MC
 
-An Android app that imports Minecraft Bedrock packs from your phone, hands them to Minecraft through the game's own import flow, and keeps a library of everything you have imported.
+An Android app that gets Minecraft Bedrock packs onto your phone, hands them to Minecraft through the game's own import flow, and keeps a library of everything you have imported.
 
-- Version 1.0.1 (versionCode 2)
+- Version 1.0.2 (versionCode 3)
 - Application ID `com.modonmc.app`
 - Android 8.0 (API 26) and later
 
 ## What it does
 
-- **Import.** Pick a `.mcpack`, `.mcaddon` or `.mcworld` file from Downloads or a file manager. The app copies it into its own storage, records it in the library, then sends it to Minecraft.
+- **Import a file.** Pick a `.mcpack`, `.mcaddon` or `.mcworld` file from Downloads or a file manager. The app copies it into its own storage, records it in the library, then sends it to Minecraft.
+- **Download from a link.** Paste a direct link to a pack file. The app downloads it with a progress bar and a cancel, then runs it through the same import and handoff. If the link turns out to be a web page instead of a file, the app says so instead of saving a broken file.
+- **Share to the app.** Share a file or a link from a browser, a chat app or a file manager and pick Modon MC. A shared file is imported; a shared link is downloaded. The same path either way.
 - **Hand it to the game.** The pack opens through Minecraft's own import flow, so the game does the installing. If Minecraft is not installed, the app says so and keeps the pack in the library.
 - **Library.** Every imported pack with its name, type, size, import date, and whether it has been sent to the game. Tap a row to send it again, offline. The row menu deletes it from the library.
 
-No account, no sign-in, and no network access: the app has no `INTERNET` permission and makes no requests. Everything it needs is the file you pick.
+No account and no sign-in. The app asks for one permission, `INTERNET`, and uses it for exactly one thing: fetching the link you paste or share. There is no catalogue, no browsing and no tracking.
 
 ## Why it hands files to Minecraft instead of writing into the game folder
 
@@ -36,11 +38,34 @@ Details of the handoff:
 
 So the library is the app's own record, not a mirror of the game. Deleting a row here leaves anything already inside Minecraft untouched. Whether a pack is enabled is only visible in the game.
 
+## Downloading from a link
+
+A link is fetched by `data/LinkDownloader.kt`, which is one `HttpURLConnection` and no library. The rules it enforces:
+
+- **http and https only.** Any other scheme, including a redirect to one, is refused. Redirects are followed by hand, at most five, so each hop can be checked.
+- **The real filename comes first from the response, then from the URL.** The name is read from `Content-Disposition` (both `filename` and the RFC 5987 `filename*` form) on the final response and on every redirect hop, and only then from the URL path. Share links hide the filename behind a redirect, and the final response usually states it.
+- **Only three extensions.** `.mcaddon`, `.mcpack` and `.mcworld`. Anything else is refused, even when the bytes arrived, because Minecraft matches on the extension in the URI path.
+- **A web page is reported as a web page.** If the response is `text/html`, or its first bytes are an HTML document whatever the server called it, the app stops and explains that the link opened a page rather than a file, and what to do instead: download it in the browser and import the file, or share the file to the app. Most hosting sites answer a paste with a page, so this is the common case, not an edge case.
+- **A size cap.** 200 MB, checked against `Content-Length` before the body is read and against the running total while it streams, so a server that lies about the size cannot fill the phone.
+- **A timeout.** 20 seconds to connect, 30 seconds for each read.
+- **App storage.** The download is written to the app's own `filesDir/packs`, the same place a picked file lands, so the FileProvider handoff to Minecraft is unchanged.
+- **Cancel.** The background thread polls a cancel flag between chunks, and a cancelled or failed download deletes its partial file.
+
+## Sharing to the app
+
+`MainActivity` accepts both share-sheet shapes:
+
+- `ACTION_SEND` with `EXTRA_STREAM` is a file shared from another app. It goes straight into the import path, exactly like a picked file.
+- `ACTION_SEND` with only `EXTRA_TEXT` is a link shared from a browser or a chat. The link is pulled out of the text, since a browser's share text is usually the page title followed by the URL, and downloaded.
+- `ACTION_VIEW` with a `content://` or `file://` URI is "open with", and is imported. An `http`/`https` URI is downloaded.
+
+The `ACTION_SEND` filter uses the wildcard MIME type `*/*` on purpose: Android has no reliable MIME type for these three extensions, and a narrower filter would hide the app for exactly the files it wants. The `ACTION_VIEW` filter is narrower, limited to `application/octet-stream`, `application/zip` and `application/x-zip-compressed` on `content` URIs, plus path patterns for the three extensions on `file` URIs, so the app does not offer itself for every file on the phone. Anything shared that is not a pack is refused with a message saying so.
+
 ## How an import runs
 
-1. You tap **Add add-on**, **Add resource pack** or **Add world** on the Import screen.
+1. You tap **Add add-on**, **Add resource pack** or **Add world** on the Import screen, or you paste a link and tap **Download**, or you share a file or a link to the app from another app.
 2. The system file picker opens. It is opened with the wildcard type `*/*` on purpose: Android has no reliable MIME type for these extensions, and filtering would grey out the files we want. The app checks the extension itself and rejects anything else.
-3. The picked file is copied into the app's private storage, under a sanitised filename that keeps the original extension. A name that already exists gets a `-2`, `-3` suffix.
+3. The picked file, or the downloaded one, is copied into the app's private storage, under a sanitised filename that keeps the original extension. A name that already exists gets a `-2`, `-3` suffix.
 4. `PackInspector` opens the copy as a zip and reads its `manifest.json` to find out what the file really contains, and to take the pack's display name from the manifest header.
 5. The row is written to `filesDir/library.json` and the pack is handed to Minecraft.
 6. The Import screen reports what happened: sent to the game, saved but Minecraft missing, saved but no app would open it, or the import failed. A saved pack can be sent again from the Library.
@@ -53,10 +78,10 @@ Three tabs along the bottom, plus a help dialog reachable from the Library and S
 The list of imported packs, newest first, with a count. Each row shows the pack name, its type, its size, the import date, and a chip saying whether it has been sent to the game. Tapping a row sends it to Minecraft again; the overflow menu also offers deleting it, behind a confirmation. An empty library offers the import action. A note at the top says that enabling happens inside the world, with a link to the steps.
 
 **Import** (`ui/ImportScreen.kt`)
-Two entry points for packs, add-on and resource pack, plus a smaller button for worlds, each with a one-line hint about what that kind of file contains. Below them, the supported extensions. The screen then shows the state of the last import: preparing, a success card with the follow-up steps, or one of the failure cards, each with the right next action.
+A **From a file** card with three entry points: add-on, resource pack, and a smaller button for worlds, each with a one-line hint about what that kind of file contains, and the supported extensions below them. Then a **From a link** card: a field for a direct link, a download button, and a note that most download pages are pages rather than files. The screen then shows the state of the last import: preparing, downloading with a percentage and a cancel, a success card with the follow-up steps, or one of the failure cards, each with the right next action.
 
 **Settings** (`ui/SettingsScreen.kt`)
-Language (Arabic, English, or follow system), theme (light, dark, or follow system), the space the library uses, an action that deletes the saved copies and empties the library behind a confirmation, a how-it-works entry, and an About block with the version, the repository link and the licence.
+Language (Arabic, English, or follow system), theme (light, dark, or follow system), the space the library uses, an action that deletes the saved copies and keeps the list behind a confirmation, a how-it-works entry, and an About block with the version, the repository link and the licence.
 
 **How it works** (`ui/HelpDialog.kt`)
 Why enabling happens inside the game, why the app has no access to the game folder, what the library is and is not, and the four steps for enabling a pack in Minecraft.
@@ -140,6 +165,7 @@ app/src/main/
 │   │   ├── PackItem.kt            PackKind and PackContent models, library row
 │   │   ├── PackRequest.kt         which entry point was tapped
 │   │   ├── PackInspector.kt       manifest.json reading and classification
+│   │   ├── LinkDownloader.kt      direct-link download: redirects, filename, HTML check, cap, cancel
 │   │   ├── PackImporter.kt        copy, FileProvider URI, ACTION_VIEW handoff
 │   │   ├── LibraryStore.kt        library.json read/write, delete, storage totals
 │   │   └── SettingsStore.kt       language and theme in SharedPreferences
@@ -159,7 +185,9 @@ app/src/main/
 
 ## Limits in this version
 
-- **No download from a link.** The app imports a file you already have on the phone. There is no browser, no catalogue and no network code.
+- **Direct links only.** The link must point at the file itself. A download page is detected and reported, not scraped: the app does not try to guess the file behind a page, so the browser's download button is still the route for most sites.
+- **200 MB per download.** Bigger files are refused with a message. Worlds are the ones that come close.
+- **Cleartext http is allowed,** because some pack hosts still serve over http. It is the one place the app relaxes a default, and it is limited to the link you paste or share.
 - **No reading of the game's state.** The library records what this app imported and whether it handed the file over; it cannot see what Minecraft has installed or enabled.
 - **Enabling and removing stay in the game.** Open the world, tap Edit, open Packs, pick the pack and activate it.
 - **The picker shows every file,** because the platform filters by MIME type rather than extension. The app rejects anything that is not `.mcpack`, `.mcaddon` or `.mcworld`.

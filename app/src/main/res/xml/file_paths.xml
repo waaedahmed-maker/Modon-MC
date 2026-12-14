@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- The URI we hand to Minecraft looks like
+         content://com.modonmc.app.fileprovider/packs/<real-filename>.mcpack
+         Keeping the real filename and extension in the path is what makes the
+         handoff work; a MediaStore URI does not. -->
+    <files-path name="packs" path="packs/" />
+</paths>

@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+
+# Keystores and secrets - never commit these
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+.env
+
+# OS noise
+.DS_Store
+Thumbs.db

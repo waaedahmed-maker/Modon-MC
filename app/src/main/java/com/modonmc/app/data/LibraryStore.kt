@@ -1,0 +1,119 @@
+package com.modonmc.app.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * Tiny JSON-file backed store. No database: the library is a list of a few
+ * dozen entries and a plain file in app storage is enough for this version.
+ */
+class LibraryStore(private val context: Context) {
+
+    private val libraryFile: File
+        get() = File(context.filesDir, "library.json")
+
+    fun packsDir(): File {
+        val dir = File(context.filesDir, "packs")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    fun load(): List<PackItem> {
+        val file = libraryFile
+        if (!file.exists()) return emptyList()
+        return try {
+            val array = JSONArray(file.readText())
+            (0 until array.length()).mapNotNull { index -> readItem(array.optJSONObject(index)) }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun save(items: List<PackItem>) {
+        val array = JSONArray()
+        items.forEach { array.put(writeItem(it)) }
+        libraryFile.writeText(array.toString())
+    }
+
+    fun add(item: PackItem): List<PackItem> {
+        val items = load().toMutableList()
+        items.add(0, item)
+        save(items)
+        return items
+    }
+
+    fun markDelivered(id: String): List<PackItem> {
+        val items = load().map { if (it.id == id) it.copy(deliveredAt = System.currentTimeMillis()) else it }
+        save(items)
+        return items
+    }
+
+    /** Removes the entry and its stored copy. */
+    fun delete(item: PackItem): List<PackItem> {
+        runCatching { fileFor(item).delete() }
+        val items = load().filterNot { it.id == item.id }
+        save(items)
+        return items
+    }
+
+    /** Removes every stored copy and empties the library. */
+    fun clearAll(): List<PackItem> {
+        val dir = packsDir()
+        dir.listFiles()?.forEach { runCatching { it.delete() } }
+        save(emptyList())
+        return emptyList()
+    }
+
+    fun fileFor(item: PackItem): File = File(packsDir(), item.fileName)
+
+    fun storageBytes(): Long {
+        val dir = packsDir()
+        val files = dir.listFiles() ?: return 0L
+        return files.filter { it.isFile }.sumOf { it.length() }
+    }
+
+    fun storageFileCount(): Int {
+        val dir = packsDir()
+        val files = dir.listFiles() ?: return 0
+        return files.count { it.isFile }
+    }
+
+    private fun readItem(json: JSONObject?): PackItem? {
+        if (json == null) return null
+        val kind = runCatching { PackKind.valueOf(json.optString("kind")) }.getOrNull() ?: return null
+        val id = json.optString("id")
+        val fileName = json.optString("fileName")
+        if (id.isEmpty() || fileName.isEmpty()) return null
+        return PackItem(
+            id = id,
+            displayName = json.optString("displayName", fileName),
+            fileName = fileName,
+            kind = kind,
+            sizeBytes = json.optLong("sizeBytes", 0L),
+            importedAt = json.optLong("importedAt", 0L),
+            deliveredAt = if (json.has("deliveredAt") && !json.isNull("deliveredAt")) {
+                json.optLong("deliveredAt")
+            } else {
+                null
+            },
+            // Rows written by 1.0.0 have no "content"; they fall back to UNKNOWN
+            // and the UI then labels them from their extension.
+            content = runCatching { PackContent.valueOf(json.optString("content")) }
+                .getOrNull()
+                ?: PackContent.UNKNOWN
+        )
+    }
+
+    private fun writeItem(item: PackItem): JSONObject = JSONObject().apply {
+        put("id", item.id)
+        put("displayName", item.displayName)
+        put("fileName", item.fileName)
+        put("kind", item.kind.name)
+        put("sizeBytes", item.sizeBytes)
+        put("importedAt", item.importedAt)
+        if (item.deliveredAt != null) put("deliveredAt", item.deliveredAt) else put("deliveredAt", JSONObject.NULL)
+        put("content", item.content.name)
+    }
+}

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        Minecraft Bedrock (com.mojang.minecraftpe) declares one ACTION_VIEW
+        filter with schemes file+content, a wildcard authority and a wildcard
+        MIME type, and picks the pack up from the path suffix:
+        .*\.mcpack, .*\.mcaddon, .*\.mcworld, .*\.mctemplate.
+
+        Two consequences for this manifest:
+        1. The URI we send must keep the real filename and extension in its
+           path, which is why the packs are served from FileProvider as
+           content://<applicationId>.fileprovider/packs/<name>.mcaddon rather
+           than from a MediaStore id.
+        2. The <package> entry below is what actually makes Minecraft visible
+           to getPackageInfo and to the resolver on Android 11+; the <intent>
+           entry mirrors the unrestricted fallback intent this app sends, so
+           the two stay in step.
+    -->
+    <queries>
+        <package android:name="com.mojang.minecraftpe" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="application/octet-stream" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ModonMC">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+</manifest>

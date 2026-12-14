@@ -1,0 +1,354 @@
+package com.modonmc.app
+
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.modonmc.app.data.HandoffResult
+import com.modonmc.app.data.ImportOutcome
+import com.modonmc.app.data.LibraryStore
+import com.modonmc.app.data.PackContent
+import com.modonmc.app.data.PackImporter
+import com.modonmc.app.data.PackItem
+import com.modonmc.app.data.PackRequest
+import com.modonmc.app.data.SettingsStore
+import com.modonmc.app.ui.HelpDialog
+import com.modonmc.app.ui.ImportScreen
+import com.modonmc.app.ui.ImportUiState
+import com.modonmc.app.ui.LibraryScreen
+import com.modonmc.app.ui.REPO_URL
+import com.modonmc.app.ui.SettingsScreen
+import com.modonmc.app.ui.theme.ModonTheme
+import java.util.Locale
+
+private enum class AppScreen { LIBRARY, IMPORT, SETTINGS }
+
+class MainActivity : ComponentActivity() {
+
+    private lateinit var store: LibraryStore
+    private lateinit var settings: SettingsStore
+
+    private var screen by mutableStateOf(AppScreen.LIBRARY)
+    private var packs by mutableStateOf<List<PackItem>>(emptyList())
+    private var importState by mutableStateOf<ImportUiState>(ImportUiState.Idle)
+    private var themeMode by mutableStateOf(SettingsStore.SYSTEM)
+    private var languageMode by mutableStateOf(SettingsStore.SYSTEM)
+    private var storageBytes by mutableStateOf(0L)
+    private var storageFiles by mutableStateOf(0)
+    private var showHelp by mutableStateOf(false)
+    private var message by mutableStateOf<String?>(null)
+
+    /** Which entry point opened the picker, so the result can be compared to it. */
+    private var pendingRequest = PackRequest.ADDON
+
+    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) startImport(pendingRequest, uri)
+    }
+
+    /**
+     * Applies the saved language before the activity builds its resources, so
+     * the whole UI (and the layout direction) follows the setting.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val prefs = newBase.getSharedPreferences(SettingsStore.PREFS, Context.MODE_PRIVATE)
+        val language = prefs.getString(SettingsStore.KEY_LANGUAGE, SettingsStore.DEFAULT_LANGUAGE)
+            ?: SettingsStore.DEFAULT_LANGUAGE
+        if (language == SettingsStore.SYSTEM) {
+            super.attachBaseContext(newBase)
+            return
+        }
+        val locale = Locale(language)
+        Locale.setDefault(locale)
+        val configuration = Configuration(newBase.resources.configuration)
+        configuration.setLocale(locale)
+        configuration.setLayoutDirection(locale)
+        super.attachBaseContext(newBase.createConfigurationContext(configuration))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        store = LibraryStore(applicationContext)
+        settings = SettingsStore(applicationContext)
+        themeMode = settings.theme()
+        languageMode = settings.language()
+        packs = store.load()
+        refreshStorage()
+
+        setContent {
+            ModonTheme(themeMode = themeMode) {
+                AppRoot(
+                    screen = screen,
+                    packs = packs,
+                    importState = importState,
+                    themeMode = themeMode,
+                    languageMode = languageMode,
+                    storageBytes = storageBytes,
+                    storageFiles = storageFiles,
+                    showHelp = showHelp,
+                    message = message,
+                    onScreen = { screen = it },
+                    onPick = { request -> launchPicker(request) },
+                    onOpen = { openPack(it) },
+                    onDelete = { deletePack(it) },
+                    onResetImport = { importState = ImportUiState.Idle },
+                    onLanguage = { changeLanguage(it) },
+                    onTheme = { changeTheme(it) },
+                    onClearFiles = { clearFiles() },
+                    onShowHelp = { showHelp = true },
+                    onCloseHelp = { showHelp = false },
+                    onOpenRepo = { openRepo() },
+                    onMessageShown = { message = null }
+                )
+            }
+        }
+    }
+
+    /**
+     * The picker is opened with the wildcard MIME type on purpose. Android has
+     * no reliable MIME type for .mcpack and .mcaddon: the system files them as
+     * application/octet-stream or application/zip depending on where they came
+     * from, so filtering on a type would grey out the exact files we want. The
+     * button sets the expectation and the file is routed by its manifest.
+     */
+    private fun launchPicker(request: PackRequest) {
+        pendingRequest = request
+        pickFile.launch(arrayOf("*/*"))
+    }
+
+    private fun startImport(request: PackRequest, uri: Uri) {
+        screen = AppScreen.IMPORT
+        importState = ImportUiState.Copying
+        Thread {
+            val outcome = PackImporter.import(applicationContext, uri, store)
+            runOnUiThread { finishImport(request, outcome) }
+        }.start()
+    }
+
+    private fun finishImport(request: PackRequest, outcome: ImportOutcome) {
+        when (outcome) {
+            is ImportOutcome.Failure -> {
+                importState = ImportUiState.Failure(outcome.error)
+            }
+
+            is ImportOutcome.Success -> {
+                // Runs on the UI thread with the Activity: this is the part that
+                // used to fail silently on the application context.
+                val handoff = PackImporter.handToMinecraft(this, store.fileFor(outcome.item))
+                val item = if (handoff is HandoffResult.Launched) {
+                    store.markDelivered(outcome.item.id)
+                    outcome.item.copy(deliveredAt = System.currentTimeMillis())
+                } else {
+                    outcome.item
+                }
+                importState = ImportUiState.Success(
+                    item = item,
+                    handoff = handoff,
+                    request = request,
+                    mismatch = isMismatch(request, item)
+                )
+                packs = store.load()
+                refreshStorage()
+            }
+        }
+    }
+
+    /**
+     * True when the file's real content is not what the tapped button promised.
+     * It is only ever a note: the pack still goes to Minecraft.
+     */
+    private fun isMismatch(request: PackRequest, item: PackItem): Boolean = when (request) {
+        PackRequest.RESOURCE ->
+            item.content == PackContent.ADDON_BUNDLE ||
+                item.content == PackContent.BEHAVIOR ||
+                item.content == PackContent.WORLD
+
+        PackRequest.ADDON ->
+            item.content == PackContent.RESOURCE || item.content == PackContent.WORLD
+
+        PackRequest.WORLD ->
+            item.content != PackContent.WORLD && item.content != PackContent.UNKNOWN
+    }
+
+    private fun openPack(item: PackItem) {
+        when (PackImporter.openFromLibrary(this, store, item)) {
+            is HandoffResult.Launched -> {
+                packs = store.load()
+            }
+
+            is HandoffResult.NotInstalled -> {
+                message = getString(R.string.error_no_minecraft_title)
+            }
+
+            is HandoffResult.FileMissing -> {
+                message = getString(R.string.library_missing_file)
+            }
+
+            is HandoffResult.NoHandler -> {
+                message = getString(R.string.error_no_handler_title)
+            }
+
+            is HandoffResult.Failed -> {
+                message = getString(R.string.error_launch_failed)
+            }
+        }
+    }
+
+    private fun deletePack(item: PackItem) {
+        packs = store.delete(item)
+        refreshStorage()
+    }
+
+    private fun clearFiles() {
+        packs = store.clearAll()
+        refreshStorage()
+    }
+
+    private fun changeLanguage(value: String) {
+        settings.setLanguage(value)
+        languageMode = value
+        recreate()
+    }
+
+    private fun changeTheme(value: String) {
+        settings.setTheme(value)
+        themeMode = value
+    }
+
+    private fun openRepo() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL)))
+        } catch (e: Exception) {
+            message = getString(R.string.settings_repo)
+        }
+    }
+
+    private fun refreshStorage() {
+        storageBytes = store.storageBytes()
+        storageFiles = store.storageFileCount()
+    }
+}
+
+@Composable
+private fun AppRoot(
+    screen: AppScreen,
+    packs: List<PackItem>,
+    importState: ImportUiState,
+    themeMode: String,
+    languageMode: String,
+    storageBytes: Long,
+    storageFiles: Int,
+    showHelp: Boolean,
+    message: String?,
+    onScreen: (AppScreen) -> Unit,
+    onPick: (PackRequest) -> Unit,
+    onOpen: (PackItem) -> Unit,
+    onDelete: (PackItem) -> Unit,
+    onResetImport: () -> Unit,
+    onLanguage: (String) -> Unit,
+    onTheme: (String) -> Unit,
+    onClearFiles: () -> Unit,
+    onShowHelp: () -> Unit,
+    onCloseHelp: () -> Unit,
+    onOpenRepo: () -> Unit,
+    onMessageShown: () -> Unit
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbarHostState.showSnackbar(message)
+            onMessageShown()
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = screen == AppScreen.LIBRARY,
+                    onClick = { onScreen(AppScreen.LIBRARY) },
+                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                    label = { Text(stringResource(R.string.tab_library)) }
+                )
+                NavigationBarItem(
+                    selected = screen == AppScreen.IMPORT,
+                    onClick = { onScreen(AppScreen.IMPORT) },
+                    icon = { Icon(Icons.Filled.AddCircle, contentDescription = null) },
+                    label = { Text(stringResource(R.string.tab_import)) }
+                )
+                NavigationBarItem(
+                    selected = screen == AppScreen.SETTINGS,
+                    onClick = { onScreen(AppScreen.SETTINGS) },
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    label = { Text(stringResource(R.string.tab_settings)) }
+                )
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (screen) {
+                AppScreen.LIBRARY -> LibraryScreen(
+                    packs = packs,
+                    onImport = { onScreen(AppScreen.IMPORT) },
+                    onOpen = onOpen,
+                    onDelete = onDelete,
+                    onShowHelp = onShowHelp
+                )
+
+                AppScreen.IMPORT -> ImportScreen(
+                    state = importState,
+                    onPick = onPick,
+                    onOpen = onOpen,
+                    onReset = onResetImport
+                )
+
+                AppScreen.SETTINGS -> SettingsScreen(
+                    language = languageMode,
+                    theme = themeMode,
+                    storageBytes = storageBytes,
+                    storageFiles = storageFiles,
+                    onLanguageChange = onLanguage,
+                    onThemeChange = onTheme,
+                    onClearFiles = onClearFiles,
+                    onShowHelp = onShowHelp,
+                    onOpenRepo = onOpenRepo
+                )
+            }
+        }
+    }
+
+    if (showHelp) {
+        HelpDialog(onDismiss = onCloseHelp)
+    }
+}

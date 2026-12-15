@@ -228,19 +228,20 @@ class MainActivity : ComponentActivity() {
         importState = ImportUiState.Downloading(-1)
 
         val tempDir = File(cacheDir, "downloads")
-        var lastProgress = -2
 
         downloadThread = Thread {
             val result = LinkDownloader.download(
                 rawUrl = link,
                 tempDir = tempDir,
-                onProgress = { percent ->
-                    if (percent != lastProgress) {
-                        lastProgress = percent
-                        runOnUiThread {
-                            if (importState is ImportUiState.Downloading) {
-                                importState = ImportUiState.Downloading(percent)
-                            }
+                onProgress = { progress ->
+                    runOnUiThread {
+                        if (importState is ImportUiState.Downloading) {
+                            importState = ImportUiState.Downloading(
+                                percent = progress.percent,
+                                downloadedBytes = progress.downloadedBytes,
+                                totalBytes = progress.totalBytes,
+                                bytesPerSecond = progress.bytesPerSecond
+                            )
                         }
                     }
                 },

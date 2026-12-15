@@ -1,6 +1,7 @@
 package com.modonmc.app.data
 
 import android.net.Uri
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -55,7 +56,14 @@ object LinkDownloader {
     private const val MAX_REDIRECTS = 5
     private const val SNIFF_BYTES = 1024
     private const val USER_AGENT =
-        "Mozilla/5.0 (Linux; Android) ModonMC/1.0.2 (+https://github.com/waaedahmed-maker/Modon-MC)"
+        "Mozilla/5.0 (Linux; Android) ModonMC/1.0.3 (+https://github.com/waaedahmed-maker/Modon-MC)"
+
+    data class DownloadProgress(
+        val percent: Int,
+        val downloadedBytes: Long,
+        val totalBytes: Long,
+        val bytesPerSecond: Long
+    )
 
     sealed class Result {
         /** [file] is the downloaded temp file; the caller moves it into the library. */
@@ -70,13 +78,14 @@ object LinkDownloader {
     private data class Hop(val url: String, val fileName: String?)
 
     /**
-     * Runs on a background thread. [onProgress] gets 0..100, or -1 while the
-     * size is unknown. [cancelled] is polled between chunks.
+     * Runs on a background thread. [onProgress] gets a progress snapshot at
+     * most every 100 ms, or once at completion. Unknown sizes use -1 for the
+     * percentage and total byte count. [cancelled] is polled between chunks.
      */
     fun download(
         rawUrl: String,
         tempDir: File,
-        onProgress: (Int) -> Unit,
+        onProgress: (DownloadProgress) -> Unit,
         cancelled: AtomicBoolean
     ): Result {
         val start = normalizeUrl(rawUrl) ?: return Result.Failure(DownloadError.NOT_A_LINK)
@@ -140,7 +149,7 @@ object LinkDownloader {
         conn: HttpURLConnection,
         hops: List<Hop>,
         tempDir: File,
-        onProgress: (Int) -> Unit,
+        onProgress: (DownloadProgress) -> Unit,
         cancelled: AtomicBoolean
     ): Result {
         val declaredType = conn.contentType.orEmpty().lowercase()
@@ -155,11 +164,13 @@ object LinkDownloader {
 
         val temp = File.createTempFile("download-", ".part", tempDir)
         var total = 0L
+        var lastProgressAt = System.nanoTime()
+        var lastProgressBytes = 0L
         try {
             val input: InputStream = conn.inputStream
             input.use { source ->
-                FileOutputStream(temp).use { sink ->
-                    val buffer = ByteArray(16 * 1024)
+                BufferedOutputStream(FileOutputStream(temp), 64 * 1024).use { sink ->
+                    val buffer = ByteArray(64 * 1024)
                     var first = true
                     while (true) {
                         if (cancelled.get()) return Result.Cancelled
@@ -180,10 +191,26 @@ object LinkDownloader {
                             }
                         }
                         sink.write(buffer, 0, read)
-                        if (declaredLength > 0L) {
-                            onProgress(((total * 100L) / declaredLength).toInt().coerceIn(0, 100))
+                        val now = System.nanoTime()
+                        val elapsedNanos = now - lastProgressAt
+                        val percent = if (declaredLength > 0L) {
+                            ((total * 100L) / declaredLength).toInt().coerceIn(0, 100)
                         } else {
-                            onProgress(-1)
+                            -1
+                        }
+                        if (percent < 100 && elapsedNanos >= 100_000_000L) {
+                            val speed = ((total - lastProgressBytes) * 1_000_000_000L / elapsedNanos)
+                                .coerceAtLeast(0L)
+                            onProgress(
+                                DownloadProgress(
+                                    percent = percent,
+                                    downloadedBytes = total,
+                                    totalBytes = declaredLength.takeIf { it > 0L } ?: -1L,
+                                    bytesPerSecond = speed
+                                )
+                            )
+                            lastProgressAt = now
+                            lastProgressBytes = total
                         }
                     }
                 }
@@ -209,7 +236,16 @@ object LinkDownloader {
             return Result.Failure(DownloadError.FAILED)
         }
 
-        onProgress(100)
+        val elapsedNanos = (System.nanoTime() - lastProgressAt).coerceAtLeast(1L)
+        val speed = ((total - lastProgressBytes) * 1_000_000_000L / elapsedNanos).coerceAtLeast(0L)
+        onProgress(
+            DownloadProgress(
+                percent = 100,
+                downloadedBytes = total,
+                totalBytes = declaredLength.takeIf { it > 0L } ?: -1L,
+                bytesPerSecond = speed
+            )
+        )
         return Result.Success(temp, fileName)
     }
 

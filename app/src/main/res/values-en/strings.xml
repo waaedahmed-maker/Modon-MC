@@ -21,9 +21,9 @@
     <string name="type_world">World</string>
     <string name="type_addon">Add-on</string>
     <string name="type_pack">Pack</string>
-    <string name="type_bundle">Full add-on</string>
-    <string name="type_behavior">Behaviour pack</string>
-    <string name="type_resource">Resource pack</string>
+    <string name="type_bundle">Add-on</string>
+    <string name="type_behavior">Behaviour</string>
+    <string name="type_resource">Resource</string>
 
     <string name="status_delivered">Sent to the game</string>
     <string name="status_not_delivered">Not sent yet</string>
@@ -84,6 +84,10 @@
     <string name="action_cancel_download">Cancel download</string>
     <string name="import_downloading">Downloading the pack…</string>
     <string name="import_downloading_percent">Downloading the pack… %1$d%%</string>
+    <string name="import_download_speed_kb_s">Speed: %1$.1f KB/s</string>
+    <string name="import_download_speed_mb_s">Speed: %1$.1f MB/s</string>
+    <string name="import_download_size_known">Downloaded %1$s of %2$s</string>
+    <string name="import_download_size_unknown">Downloaded %1$s</string>
     <string name="error_not_a_link">That is not a link. Paste one that starts with https:// or http://.</string>
     <string name="error_html_page">That link opens a web page, not a pack file. The app only downloads the file itself, and this page does not send one. Open the link in your browser, tap the download button there, then import the file from a file. If the browser downloaded it, you can also share the file to this app.</string>
     <string name="error_too_large">The file is larger than the limit (%1$s). Download it on a computer or pick a smaller pack.</string>

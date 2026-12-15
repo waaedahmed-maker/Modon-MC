@@ -2,14 +2,14 @@
 
 An Android app that gets Minecraft Bedrock packs onto your phone, hands them to Minecraft through the game's own import flow, and keeps a library of everything you have imported.
 
-- Version 1.0.2 (versionCode 3)
+- Version 1.0.3 (versionCode 4)
 - Application ID `com.modonmc.app`
 - Android 8.0 (API 26) and later
 
 ## What it does
 
 - **Import a file.** Pick a `.mcpack`, `.mcaddon` or `.mcworld` file from Downloads or a file manager. The app copies it into its own storage, records it in the library, then sends it to Minecraft.
-- **Download from a link.** Paste a direct link to a pack file. The app downloads it with a progress bar and a cancel, then runs it through the same import and handoff. If the link turns out to be a web page instead of a file, the app says so instead of saving a broken file.
+- **Download from a link.** Paste a direct link to a pack file. The app shows percentage, current speed, downloaded size and a cancel while downloading, then runs it through the same import and handoff. If the link turns out to be a web page instead of a file, the app says so instead of saving a broken file.
 - **Share to the app.** Share a file or a link from a browser, a chat app or a file manager and pick Modon MC. A shared file is imported; a shared link is downloaded. The same path either way.
 - **Hand it to the game.** The pack opens through Minecraft's own import flow, so the game does the installing. If Minecraft is not installed, the app says so and keeps the pack in the library.
 - **Library.** Every imported pack with its name, type, size, import date, and whether it has been sent to the game. Tap a row to send it again, offline. The row menu deletes it from the library.
@@ -78,7 +78,7 @@ Three tabs along the bottom, plus a help dialog reachable from the Library and S
 The list of imported packs, newest first, with a count. Each row shows the pack name, its type, its size, the import date, and a chip saying whether it has been sent to the game. Tapping a row sends it to Minecraft again; the overflow menu also offers deleting it, behind a confirmation. An empty library offers the import action. A note at the top says that enabling happens inside the world, with a link to the steps.
 
 **Import** (`ui/ImportScreen.kt`)
-A **From a file** card with three entry points: add-on, resource pack, and a smaller button for worlds, each with a one-line hint about what that kind of file contains, and the supported extensions below them. Then a **From a link** card: a field for a direct link, a download button, and a note that most download pages are pages rather than files. The screen then shows the state of the last import: preparing, downloading with a percentage and a cancel, a success card with the follow-up steps, or one of the failure cards, each with the right next action.
+A **From a file** card with three entry points: add-on, resource pack, and a smaller button for worlds, each with a one-line hint about what that kind of file contains, and the supported extensions below them. Then a **From a link** card: a field for a direct link, a download button, and a note that most download pages are pages rather than files. The screen then shows the state of the last import: preparing, downloading with percentage, speed, size and a cancel, a success card with the follow-up steps, or one of the failure cards, each with the right next action.
 
 **Settings** (`ui/SettingsScreen.kt`)
 Language (Arabic, English, or follow system), theme (light, dark, or follow system), the space the library uses, an action that deletes the saved copies and keeps the list behind a confirmation, a how-it-works entry, and an About block with the version, the repository link and the licence.

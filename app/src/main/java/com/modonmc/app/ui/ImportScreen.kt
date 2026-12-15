@@ -3,6 +3,7 @@ package com.modonmc.app.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
@@ -45,7 +47,12 @@ sealed class ImportUiState {
     object Copying : ImportUiState()
 
     /** [percent] is 0..100, or -1 while the server has not said how big the file is. */
-    data class Downloading(val percent: Int) : ImportUiState()
+    data class Downloading(
+        val percent: Int,
+        val downloadedBytes: Long = 0L,
+        val totalBytes: Long = -1L,
+        val bytesPerSecond: Long = 0L
+    ) : ImportUiState()
 
     data class Success(
         val item: PackItem,
@@ -208,15 +215,31 @@ fun ImportScreen(
             }
 
             is ImportUiState.Downloading -> SectionCard {
-                Text(
-                    text = if (state.percent >= 0) {
-                        stringResource(R.string.import_downloading_percent, state.percent)
-                    } else {
-                        stringResource(R.string.import_downloading)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (state.percent >= 0) {
+                            stringResource(R.string.import_downloading_percent, state.percent)
+                        } else {
+                            stringResource(R.string.import_downloading)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val speedKb = state.bytesPerSecond / 1024.0
+                    Text(
+                        text = if (speedKb < 1000.0) {
+                            stringResource(R.string.import_download_speed_kb_s, speedKb)
+                        } else {
+                            stringResource(R.string.import_download_speed_mb_s, speedKb / 1024.0)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (state.percent >= 0) {
                     LinearProgressIndicator(
                         progress = { state.percent / 100f },
@@ -231,6 +254,23 @@ fun ImportScreen(
                             .padding(top = 12.dp)
                     )
                 }
+                Text(
+                    text = if (state.totalBytes > 0L) {
+                        stringResource(
+                            R.string.import_download_size_known,
+                            formatBytes(state.downloadedBytes),
+                            formatBytes(state.totalBytes)
+                        )
+                    } else {
+                        stringResource(
+                            R.string.import_download_size_unknown,
+                            formatBytes(state.downloadedBytes)
+                        )
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
                 PillOutlinedButton(
                     text = stringResource(R.string.action_cancel_download),
                     onClick = onCancelDownload,

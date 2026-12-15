@@ -33,8 +33,8 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun ScreenHeader(title: String, subtitle: String? = null) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+fun ScreenHeader(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = title,
             style = MaterialTheme.typography.headlineLarge,

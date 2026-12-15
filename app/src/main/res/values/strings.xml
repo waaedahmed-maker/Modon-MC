@@ -23,9 +23,9 @@
     <string name="type_world">عالم</string>
     <string name="type_addon">إضافة</string>
     <string name="type_pack">حزمة</string>
-    <string name="type_bundle">إضافة كاملة</string>
-    <string name="type_behavior">حزمة سلوك</string>
-    <string name="type_resource">حزمة موارد</string>
+    <string name="type_bundle">إضافة</string>
+    <string name="type_behavior">سلوك</string>
+    <string name="type_resource">موارد</string>
 
     <string name="status_delivered">اتسلمت للعبة</string>
     <string name="status_not_delivered">لسه ما اتسلمتش</string>
@@ -86,6 +86,10 @@
     <string name="action_cancel_download">إلغاء التنزيل</string>
     <string name="import_downloading">بننزّل الحزمة…</string>
     <string name="import_downloading_percent">بننزّل الحزمة… %1$d%%</string>
+    <string name="import_download_speed_kb_s">السرعة: %1$.1f كيلوبايت/ث</string>
+    <string name="import_download_speed_mb_s">السرعة: %1$.1f ميجابايت/ث</string>
+    <string name="import_download_size_known">تم تنزيل %1$s من %2$s</string>
+    <string name="import_download_size_unknown">تم تنزيل %1$s</string>
     <string name="error_not_a_link">ده مش لينك. الصق لينك بيبدأ بـ https:// أو http://.</string>
     <string name="error_html_page">اللينك ده بيفتح صفحة ويب، مش ملف حزمة. التطبيق بينزّل الملف نفسه بس، والصفحة دي مش بتنزّله. افتح اللينك في المتصفح، دوس على زرار التحميل، وبعدين استورد الملف من «استيراد» ← «من ملف». ولو المتصفح نزّل الملف، تقدر كمان تشاركه للتطبيق من زرار المشاركة.</string>
     <string name="error_too_large">الملف أكبر من الحد المسموح (%1$s). نزّله على الكمبيوتر أو اختار حزمة أصغر.</string>

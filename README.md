@@ -2,6 +2,7 @@
 
 An Android app that gets Minecraft Bedrock packs onto your phone, hands them to Minecraft through the game's own import flow, and keeps a library of everything you have imported.
 
+- Download the latest APK from the [GitHub Releases page](https://github.com/waaedahmed-maker/Modon-MC/releases).
 - Version 1.1.0 (versionCode 5)
 - Application ID `com.modonmc.app`
 - Android 8.0 (API 26) and later

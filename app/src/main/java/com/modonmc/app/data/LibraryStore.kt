@@ -14,6 +14,9 @@ class LibraryStore(private val context: Context) {
     private val libraryFile: File
         get() = File(context.filesDir, "library.json")
 
+    private val queueFile: File
+        get() = File(context.filesDir, "handoff-queue.json")
+
     fun packsDir(): File {
         val dir = File(context.filesDir, "packs")
         if (!dir.exists()) dir.mkdirs()
@@ -31,6 +34,46 @@ class LibraryStore(private val context: Context) {
     }
 
     fun iconFileFor(item: PackItem): File = File(iconsDir(), item.id + ".png")
+
+    /**
+     * Ids imported in a batch that Minecraft has not been given yet, oldest
+     * first.
+     *
+     * Minecraft takes one file per ACTION_VIEW intent, so a multi-file import
+     * sends the first file and leaves the rest here. The queue is a plain JSON
+     * array in app storage so it survives a restart: the waiting files are
+     * still waiting after the app is closed.
+     */
+    fun queuedIds(): List<String> = try {
+        val file = queueFile
+        if (!file.exists()) {
+            emptyList()
+        } else {
+            val array = JSONArray(file.readText())
+            (0 until array.length()).mapNotNull { index ->
+                array.optString(index).takeIf { it.isNotEmpty() }
+            }
+        }
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun writeQueue(ids: List<String>) {
+        runCatching { queueFile.writeText(JSONArray(ids).toString()) }
+    }
+
+    fun enqueue(ids: List<String>) {
+        if (ids.isEmpty()) return
+        writeQueue((queuedIds() + ids).distinct())
+    }
+
+    fun dequeue(id: String) {
+        writeQueue(queuedIds().filterNot { it == id })
+    }
+
+    fun clearQueue() {
+        runCatching { queueFile.delete() }
+    }
 
     fun load(): List<PackItem> {
         val file = libraryFile
@@ -66,6 +109,7 @@ class LibraryStore(private val context: Context) {
     fun delete(item: PackItem): List<PackItem> {
         runCatching { fileFor(item).delete() }
         runCatching { iconFileFor(item).delete() }
+        dequeue(item.id)
         val items = load().filterNot { it.id == item.id }
         save(items)
         return items
@@ -83,6 +127,8 @@ class LibraryStore(private val context: Context) {
     fun clearCopies(): List<PackItem> {
         val dir = packsDir()
         dir.listFiles()?.forEach { runCatching { it.delete() } }
+        // Nothing is left to hand over, so the waiting queue goes with them.
+        clearQueue()
         return load()
     }
 

@@ -28,6 +28,7 @@
 
     <string name="status_delivered">Sent to the game</string>
     <string name="status_not_delivered">Not sent yet</string>
+    <string name="status_queued">Waiting to open</string>
 
     <!-- Actions -->
     <string name="action_import_pack">Import a pack</string>
@@ -38,6 +39,7 @@
     <string name="action_keep_in_library">Keep it in the library</string>
     <string name="action_delete_from_library">Delete from library</string>
     <string name="action_import_another">Import another pack</string>
+    <string name="action_send_next">Send the next one</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_confirm">Yes</string>
@@ -54,7 +56,7 @@
     <!-- Import -->
     <string name="import_title">Import</string>
     <string name="import_pick_title">From a file</string>
-    <string name="import_pick_body">Pick the file from Downloads or your file manager.</string>
+    <string name="import_pick_body">Pick the file from Downloads or your file manager. You can pick several at once.</string>
     <string name="import_supported">We support .mcpack, .mcaddon and .mcworld</string>
     <string name="import_addon_hint">A .mcaddon brings behaviour and resources together, or a .mcpack with behaviour</string>
     <string name="import_resource_hint">A .mcpack with resources only: textures, sounds, UI</string>
@@ -67,6 +69,15 @@
     <string name="import_success_body">Finish inside the game: open the world, Edit, Packs, then enable the pack.</string>
     <string name="import_saved_title">Saved in the library</string>
     <string name="import_saved_body">You can send it to Minecraft from the library at any time.</string>
+    <string name="import_multi_summary">Imported %1$d files. %2$d of them are waiting to open in Minecraft.</string>
+    <string name="import_multi_failed">%1$d of the selected files could not be imported.</string>
+    <string name="import_multi_next_hint">Minecraft opens one file at a time, so the rest wait in the library.</string>
+    <string name="queue_banner_title">%1$d waiting for Minecraft</string>
+    <string name="queue_banner_body">Open the next one in the game, finish there, then come back for the one after it.</string>
+    <string name="queue_empty">Nothing is waiting.</string>
+    <string name="queue_sent_more">Sent %1$s to Minecraft. %2$d still waiting.</string>
+    <string name="queue_sent_last">Sent %1$s to Minecraft. Nothing left waiting.</string>
+    <string name="queue_send_failed">Minecraft did not take the next file. It stays in the library.</string>
     <string name="import_failed_title">The import did not finish</string>
     <string name="error_wrong_type">That file is not a Minecraft pack. Only .mcpack, .mcaddon and .mcworld are supported.</string>
     <string name="error_copy_failed">We could not read or save the file. Try picking it again.</string>

@@ -28,6 +28,7 @@
 
     <string name="status_delivered">اتسلمت للعبة</string>
     <string name="status_not_delivered">لسه ما اتسلمتش</string>
+    <string name="status_queued">مستنية تفتح</string>
 
     <!-- Actions -->
     <string name="action_import_pack">استورد حزمة</string>
@@ -38,6 +39,7 @@
     <string name="action_keep_in_library">سيبها في المكتبة</string>
     <string name="action_delete_from_library">امسح من المكتبة</string>
     <string name="action_import_another">استورد حزمة تانية</string>
+    <string name="action_send_next">ابعت اللي بعده</string>
     <string name="action_delete">امسح</string>
     <string name="action_cancel">إلغاء</string>
     <string name="action_confirm">أيوه</string>
@@ -54,7 +56,7 @@
     <!-- Import -->
     <string name="import_title">استيراد</string>
     <string name="import_pick_title">من ملف</string>
-    <string name="import_pick_body">اختار الملف من التنزيلات أو مدير الملفات.</string>
+    <string name="import_pick_body">اختار الملف من التنزيلات أو مدير الملفات. تقدر تختار كذا ملف مرة واحدة.</string>
     <string name="import_supported">بندعم .mcpack و .mcaddon و .mcworld</string>
     <string name="import_addon_hint">.mcaddon بيجيب السلوك والموارد مع بعض، أو .mcpack فيه سلوك</string>
     <string name="import_resource_hint">.mcpack فيه موارد بس: خامات، أصوات، واجهة</string>
@@ -67,6 +69,15 @@
     <string name="import_success_body">كمّل جوه اللعبة: افتح العالم، تعديل، الحزم، فعّل الحزمة.</string>
     <string name="import_saved_title">اتحفظت في المكتبة</string>
     <string name="import_saved_body">تقدر تسلّمها لماينكرافت في أي وقت من المكتبة.</string>
+    <string name="import_multi_summary">اتعمل استيراد %1$d ملفات. %2$d منهم مستنيين يفتحوا في ماينكرافت.</string>
+    <string name="import_multi_failed">%1$d من الملفات اللي اخترتها ما اتعملهمش استيراد.</string>
+    <string name="import_multi_next_hint">ماينكرافت بيفتح ملف واحد في المرة، فالباقي مستني في المكتبة.</string>
+    <string name="queue_banner_title">%1$d مستنيين لماينكرافت</string>
+    <string name="queue_banner_body">افتح اللي بعده في اللعبة، خلّص هناك، وبعدين ارجع للي بعده.</string>
+    <string name="queue_empty">مفيش حاجة مستنية.</string>
+    <string name="queue_sent_more">اتبعت %1$s لماينكرافت. فاضل %2$d.</string>
+    <string name="queue_sent_last">اتبعت %1$s لماينكرافت. مفيش حاجة فاضلة.</string>
+    <string name="queue_send_failed">ماينكرافت ماخدش الملف اللي بعده. باقي في المكتبة.</string>
     <string name="import_failed_title">الاستيراد ما كملش</string>
     <string name="error_wrong_type">الملف ده مش حزمة ماينكرافت. بندعم .mcpack و .mcaddon و .mcworld بس.</string>
     <string name="error_copy_failed">مقدرناش نقرا الملف أو نحفظه. جرّب تختاره تاني.</string>

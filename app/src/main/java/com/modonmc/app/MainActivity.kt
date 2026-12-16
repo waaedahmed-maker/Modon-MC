@@ -72,13 +72,16 @@ class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(AppScreen.LIBRARY)
     private var packs by mutableStateOf<List<PackItem>>(emptyList())
     private var importState by mutableStateOf<ImportUiState>(ImportUiState.Idle)
-    private var themeMode by mutableStateOf(SettingsStore.SYSTEM)
-    private var languageMode by mutableStateOf(SettingsStore.SYSTEM)
+    private var themeMode by mutableStateOf(SettingsStore.DEFAULT_THEME)
+    private var languageMode by mutableStateOf(SettingsStore.DEFAULT_LANGUAGE)
     private var storageBytes by mutableStateOf(0L)
     private var storageFiles by mutableStateOf(0)
     private var missingFiles by mutableStateOf<Set<String>>(emptySet())
     private var showHelp by mutableStateOf(false)
     private var message by mutableStateOf<String?>(null)
+
+    /** Library rows imported in a batch that Minecraft has not been given yet. */
+    private var queuedIds by mutableStateOf<List<String>>(emptyList())
 
     /** Which world is open in the Worlds tab; null means the list. */
     private var selectedWorld by mutableStateOf<PackItem?>(null)
@@ -96,9 +99,15 @@ class MainActivity : ComponentActivity() {
     private var downloadCancel: AtomicBoolean? = null
     private var downloadThread: Thread? = null
 
-    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) startImport(pendingRequest, uri)
-    }
+    /**
+     * Multi-select on purpose: OpenMultipleDocuments sends ACTION_OPEN_DOCUMENT
+     * with EXTRA_ALLOW_MULTIPLE, so the user can pick a whole batch at once. A
+     * single pick arrives as a list of one and goes through the same import.
+     */
+    private val pickFiles =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            if (uris.isNotEmpty()) startImport(pendingRequest, uris)
+        }
 
     /**
      * Only used on Android 8 and 9. From Android 10 the world copy goes out
@@ -170,6 +179,9 @@ class MainActivity : ComponentActivity() {
                     onSelectWorld = { selectedWorld = it },
                     onExportWorld = { exportWorld(it) },
                     onResetImport = { importState = ImportUiState.Idle },
+                    queuedIds = queuedIds.toSet(),
+                    queuedCount = queuedIds.size,
+                    onSendNext = { sendNextQueued() },
                     onLanguage = { changeLanguage(it) },
                     onTheme = { changeTheme(it) },
                     onClearFiles = { clearFiles() },
@@ -212,11 +224,25 @@ class MainActivity : ComponentActivity() {
     private fun handleIncoming(intent: Intent?) {
         if (intent == null) return
         when (intent.action) {
+            // Several files shared at once: a file manager or a browser can
+            // hand over a batch, and every stream in it is imported.
+            Intent.ACTION_SEND_MULTIPLE -> {
+                val streams: List<Uri> = IntentCompat
+                    .getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                    .orEmpty()
+                if (streams.isNotEmpty()) {
+                    startImport(PackRequest.ADDON, streams)
+                } else {
+                    screen = AppScreen.IMPORT
+                    importState = ImportUiState.Failure(ImportError.NOT_A_LINK)
+                }
+            }
+
             Intent.ACTION_SEND -> {
                 val stream: Uri? =
                     IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
                 if (stream != null) {
-                    startImport(PackRequest.ADDON, stream)
+                    startImport(PackRequest.ADDON, listOf(stream))
                     return
                 }
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT)
@@ -239,7 +265,7 @@ class MainActivity : ComponentActivity() {
                 if (scheme == "http" || scheme == "https") {
                     startDownload(uri.toString())
                 } else {
-                    startImport(PackRequest.ADDON, uri)
+                    startImport(PackRequest.ADDON, listOf(uri))
                 }
             }
 
@@ -295,7 +321,7 @@ class MainActivity : ComponentActivity() {
                         result.fileName,
                         store
                     )
-                    runOnUiThread { finishImport(PackRequest.ADDON, outcome) }
+                    runOnUiThread { finishSingleImport(PackRequest.ADDON, outcome) }
                 }
 
                 is LinkDownloader.Result.Failure -> runOnUiThread {
@@ -327,42 +353,135 @@ class MainActivity : ComponentActivity() {
      */
     private fun launchPicker(request: PackRequest) {
         pendingRequest = request
-        pickFile.launch(arrayOf("*/*"))
+        pickFiles.launch(arrayOf("*/*"))
     }
 
-    private fun startImport(request: PackRequest, uri: Uri) {
+    /**
+     * Imports every selected file in one pass, off the UI thread.
+     *
+     * Each file is copied, inspected and recorded exactly like a single import,
+     * so a batch leaves the library in the same state a series of one-at-a-time
+     * imports would have left it in.
+     */
+    private fun startImport(request: PackRequest, uris: List<Uri>) {
         screen = AppScreen.IMPORT
         importState = ImportUiState.Copying
+        val targets = uris.distinct()
         Thread {
-            val outcome = PackImporter.import(applicationContext, uri, store)
-            runOnUiThread { finishImport(request, outcome) }
+            val imported = mutableListOf<PackItem>()
+            var failed = 0
+            targets.forEach { uri ->
+                when (val outcome = PackImporter.import(applicationContext, uri, store)) {
+                    is ImportOutcome.Success -> imported.add(outcome.item)
+                    is ImportOutcome.Failure -> failed += 1
+                }
+            }
+            runOnUiThread { finishImport(request, imported, failed) }
         }.start()
     }
 
-    private fun finishImport(request: PackRequest, outcome: ImportOutcome) {
+    /** A download is always a single file. */
+    private fun finishSingleImport(request: PackRequest, outcome: ImportOutcome) {
         when (outcome) {
-            is ImportOutcome.Failure -> {
-                importState = ImportUiState.Failure(outcome.error)
-            }
+            is ImportOutcome.Failure -> importState = ImportUiState.Failure(outcome.error)
+            is ImportOutcome.Success -> finishImport(request, listOf(outcome.item), 0)
+        }
+    }
 
-            is ImportOutcome.Success -> {
-                // Runs on the UI thread with the Activity: this is the part that
-                // used to fail silently on the application context.
-                val handoff = PackImporter.handToMinecraft(this, store.fileFor(outcome.item))
-                val item = if (handoff is HandoffResult.Launched) {
-                    store.markDelivered(outcome.item.id)
-                    outcome.item.copy(deliveredAt = System.currentTimeMillis())
-                } else {
-                    outcome.item
+    /**
+     * Ends a batch: the first file goes to Minecraft, the rest wait in the
+     * library.
+     *
+     * Minecraft takes one file per ACTION_VIEW intent, so firing an intent per
+     * file would open the game several times over and lose most of them. One
+     * handoff now, the rest queued and sendable one at a time from the library,
+     * is the honest version of "import all of them".
+     */
+    private fun finishImport(request: PackRequest, imported: List<PackItem>, failed: Int) {
+        if (imported.isEmpty()) {
+            importState = ImportUiState.Failure(ImportError.WRONG_TYPE)
+            packs = store.load()
+            refreshStorage()
+            return
+        }
+
+        // Runs on the UI thread with the Activity: this is the part that used
+        // to fail silently on the application context.
+        val first = imported.first()
+        val handoff = PackImporter.handToMinecraft(this, store.fileFor(first))
+        val item = if (handoff is HandoffResult.Launched) {
+            store.markDelivered(first.id)
+            first.copy(deliveredAt = System.currentTimeMillis())
+        } else {
+            first
+        }
+
+        val waiting = imported.drop(1)
+        if (waiting.isNotEmpty()) store.enqueue(waiting.map { it.id })
+
+        importState = ImportUiState.Success(
+            item = item,
+            handoff = handoff,
+            request = request,
+            mismatch = isMismatch(request, item),
+            importedCount = imported.size,
+            failedCount = failed,
+            waiting = store.queuedIds().size
+        )
+        packs = store.load()
+        refreshStorage()
+    }
+
+    /**
+     * Hands the next waiting file to Minecraft, one at a time.
+     *
+     * Rows whose copy is gone are dropped from the queue instead of blocking it,
+     * and a refusal keeps the file queued so nothing is lost.
+     */
+    private fun sendNextQueued() {
+        val queue = store.queuedIds()
+        if (queue.isEmpty()) {
+            message = getString(R.string.queue_empty)
+            return
+        }
+
+        val byId = store.load().associateBy { it.id }
+        var sentTitle: String? = null
+        for (id in queue) {
+            val queued = byId[id]
+            if (queued == null) {
+                store.dequeue(id)
+                continue
+            }
+            when (PackImporter.handToMinecraft(this, store.fileFor(queued))) {
+                is HandoffResult.Launched -> {
+                    store.markDelivered(queued.id)
+                    store.dequeue(queued.id)
+                    sentTitle = queued.title
                 }
-                importState = ImportUiState.Success(
-                    item = item,
-                    handoff = handoff,
-                    request = request,
-                    mismatch = isMismatch(request, item)
-                )
-                packs = store.load()
-                refreshStorage()
+
+                // Nothing to send: drop it so the queue can move on.
+                is HandoffResult.FileMissing -> {
+                    store.dequeue(id)
+                    continue
+                }
+
+                else -> {
+                    message = getString(R.string.queue_send_failed)
+                }
+            }
+            break
+        }
+
+        packs = store.load()
+        refreshStorage()
+        val remaining = store.queuedIds().size
+        val title = sentTitle
+        if (title != null) {
+            message = if (remaining > 0) {
+                getString(R.string.queue_sent_more, title, remaining)
+            } else {
+                getString(R.string.queue_sent_last, title)
             }
         }
     }
@@ -488,6 +607,7 @@ class MainActivity : ComponentActivity() {
         storageBytes = store.storageBytes()
         storageFiles = store.storageFileCount()
         missingFiles = store.missingFileIds()
+        queuedIds = store.queuedIds()
     }
 }
 
@@ -515,6 +635,9 @@ private fun AppRoot(
     onSelectWorld: (PackItem?) -> Unit,
     onExportWorld: (PackItem) -> Unit,
     onResetImport: () -> Unit,
+    queuedIds: Set<String>,
+    queuedCount: Int,
+    onSendNext: () -> Unit,
     onLanguage: (String) -> Unit,
     onTheme: (String) -> Unit,
     onClearFiles: () -> Unit,
@@ -573,6 +696,9 @@ private fun AppRoot(
                     packs = packs.filterNot { it.isWorld },
                     missingFiles = missingFiles,
                     iconPath = iconPath,
+                    queuedIds = queuedIds,
+                    queuedCount = queuedCount,
+                    onSendNext = onSendNext,
                     onImport = { onScreen(AppScreen.IMPORT) },
                     onOpen = onOpen,
                     onDelete = onDelete,
@@ -585,6 +711,9 @@ private fun AppRoot(
                     missingFiles = missingFiles,
                     exportingId = exportingId,
                     iconPath = iconPath,
+                    queuedIds = queuedIds,
+                    queuedCount = queuedCount,
+                    onSendNext = onSendNext,
                     onSelect = onSelectWorld,
                     onOpen = onOpen,
                     onExport = onExportWorld,
@@ -598,6 +727,7 @@ private fun AppRoot(
                     onDownload = onDownload,
                     onCancelDownload = onCancelDownload,
                     onOpen = onOpen,
+                    onSendNext = onSendNext,
                     onReset = onResetImport
                 )
 

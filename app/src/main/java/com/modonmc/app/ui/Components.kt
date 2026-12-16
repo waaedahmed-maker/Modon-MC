@@ -35,9 +35,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.modonmc.app.R
 import com.modonmc.app.ui.theme.ModonSemantic
 import java.io.File
 import java.text.DateFormat
@@ -267,6 +269,37 @@ fun PackThumbnail(iconPath: String?, fallback: String, size: Dp = 48.dp) {
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
+    }
+}
+
+/**
+ * Shown at the top of the library and the worlds list while a batch import
+ * still has files waiting for their turn in Minecraft.
+ *
+ * Minecraft takes one file per intent, so the queue is the honest way to carry
+ * a multi-file import: the list shows what is still waiting and this is the one
+ * button that moves it along.
+ */
+@Composable
+fun QueueBanner(count: Int, onSendNext: () -> Unit) {
+    if (count <= 0) return
+    SectionCard {
+        Text(
+            text = stringResource(R.string.queue_banner_title, count),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(R.string.queue_banner_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        PillButton(
+            text = stringResource(R.string.action_send_next),
+            onClick = onSendNext,
+            modifier = Modifier.padding(top = 12.dp)
+        )
     }
 }
 

@@ -48,6 +48,9 @@ fun LibraryScreen(
     packs: List<PackItem>,
     missingFiles: Set<String>,
     iconPath: (PackItem) -> String?,
+    queuedIds: Set<String>,
+    queuedCount: Int,
+    onSendNext: () -> Unit,
     onImport: () -> Unit,
     onOpen: (PackItem) -> Unit,
     onDelete: (PackItem) -> Unit,
@@ -80,6 +83,10 @@ fun LibraryScreen(
                     )
                 }
             }
+        }
+
+        item {
+            QueueBanner(count = queuedCount, onSendNext = onSendNext)
         }
 
         item {
@@ -116,6 +123,7 @@ fun LibraryScreen(
                 PackRow(
                     pack = pack,
                     fileMissing = pack.id in missingFiles,
+                    queued = pack.id in queuedIds,
                     iconPath = iconPath(pack),
                     onOpen = { onOpen(pack) },
                     onDelete = { pendingDelete = pack }
@@ -157,6 +165,7 @@ fun LibraryScreen(
 private fun PackRow(
     pack: PackItem,
     fileMissing: Boolean,
+    queued: Boolean,
     iconPath: String?,
     onOpen: () -> Unit,
     onDelete: () -> Unit
@@ -213,7 +222,13 @@ private fun PackRow(
 
             StatusChip(
                 text = stringResource(
-                    if (pack.isDelivered) R.string.status_delivered else R.string.status_not_delivered
+                    when {
+                        // Imported in a batch and waiting its turn: the chip
+                        // says so instead of the generic "not sent yet".
+                        queued -> R.string.status_queued
+                        pack.isDelivered -> R.string.status_delivered
+                        else -> R.string.status_not_delivered
+                    }
                 ),
                 delivered = pack.isDelivered
             )

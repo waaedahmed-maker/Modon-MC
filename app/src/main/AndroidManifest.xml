@@ -81,6 +81,17 @@
             </intent-filter>
 
             <!--
+                Several files shared at once. A file manager or a browser can
+                hand over a batch; every stream in it is imported, and the files
+                after the first wait in the library for their turn in the game.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+
+            <!--
                 "Open with": a content:// URI from another app, or a file:// URI.
                 Only the types these packs are usually filed under, so this app
                 does not appear in the open-with list for every file on the

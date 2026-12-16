@@ -58,7 +58,13 @@ sealed class ImportUiState {
         val item: PackItem,
         val handoff: HandoffResult,
         val request: PackRequest,
-        val mismatch: Boolean
+        val mismatch: Boolean,
+        /** How many files this batch imported. 1 for a single file. */
+        val importedCount: Int = 1,
+        /** Selected files that could not be imported at all. */
+        val failedCount: Int = 0,
+        /** Files still waiting in the library for their turn in Minecraft. */
+        val waiting: Int = 0
     ) : ImportUiState()
 
     data class Failure(val error: ImportError) : ImportUiState()
@@ -71,6 +77,7 @@ fun ImportScreen(
     onDownload: (String) -> Unit,
     onCancelDownload: () -> Unit,
     onOpen: (PackItem) -> Unit,
+    onSendNext: () -> Unit,
     onReset: () -> Unit
 ) {
     var link by rememberSaveable { mutableStateOf("") }
@@ -96,7 +103,6 @@ fun ImportScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp)
             )
-
             // Two separate entry points: an add-on, or a resource pack on its
             // own. The button only sets the expectation; the file is routed to
             // Minecraft by what its manifest actually contains.
@@ -306,6 +312,24 @@ fun ImportScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 4.dp)
                     )
+                    if (state.importedCount > 1) {
+                        Text(
+                            text = stringResource(
+                                R.string.import_multi_summary,
+                                state.importedCount,
+                                state.waiting
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                    if (state.failedCount > 0) {
+                        Text(
+                            text = stringResource(R.string.import_multi_failed, state.failedCount),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                     if (state.mismatch) {
                         Text(
                             text = mismatchMessage(state.item),
@@ -318,6 +342,18 @@ fun ImportScreen(
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = ModonMonoFamily),
                         modifier = Modifier.padding(top = 8.dp)
                     )
+                    if (state.waiting > 0) {
+                        Text(
+                            text = stringResource(R.string.import_multi_next_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                        PillButton(
+                            text = stringResource(R.string.action_send_next),
+                            onClick = onSendNext,
+                            modifier = Modifier.padding(top = 12.dp)
+                        )
+                    }
                     PillOutlinedButton(
                         text = stringResource(R.string.action_import_another),
                         onClick = onReset,

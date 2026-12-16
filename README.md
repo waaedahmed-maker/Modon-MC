@@ -3,19 +3,20 @@
 An Android app that gets Minecraft Bedrock packs onto your phone, hands them to Minecraft through the game's own import flow, and keeps a library of everything you have imported.
 
 - Download the latest APK from the [GitHub Releases page](https://github.com/waaedahmed-maker/Modon-MC/releases).
-- Version 1.1.0 (versionCode 5)
+- Version 1.1.1 (versionCode 6)
 - Application ID `com.modonmc.app`
 - Android 8.0 (API 26) and later
 
 ## What it does
 
 - **Import a file.** Pick a `.mcpack`, `.mcaddon` or `.mcworld` file from Downloads or a file manager. The app copies it into its own storage, records it in the library, then sends it to Minecraft.
+- **Import several files at once.** The picker takes a whole batch. Every selected file is imported and added to the library in one pass, the first one is handed to Minecraft, and the rest wait their turn with a **Send the next one** button. Minecraft takes one file per intent, so the app sends them one at a time instead of firing several intents and pretending they all landed.
 - **Download from a link.** Paste a direct link to a pack file. The app shows percentage, current speed, downloaded size and a cancel while downloading, then runs it through the same import and handoff. If the link turns out to be a web page instead of a file, the app says so instead of saving a broken file.
 - **Share to the app.** Share a file or a link from a browser, a chat app or a file manager and pick Modon MC. A shared file is imported; a shared link is downloaded. The same path either way.
 - **Hand it to the game.** The pack opens through Minecraft's own import flow, so the game does the installing. If Minecraft is not installed, the app says so and keeps the pack in the library.
 - **Library.** Every imported pack with its name, type, size, import date, and whether it has been sent to the game. Tap a row to send it again, offline. The row menu deletes it from the library. Each row shows the pack's own icon when it has one.
 - **Worlds.** `.mcworld` files get their own tab instead of sitting in the pack list. Open one to see its name, size, the date it was added, how many files are inside it, and to save a copy out to the phone's Downloads folder.
-- **English by default.** The app opens in English, with Arabic one tap away in Settings.
+- **English by default.** The app opens in English, with Arabic one tap away in Settings. The stored default, the Settings screen and the activity's own fallback all read the same value, so Settings shows English selected on a fresh install.
 
 No account and no sign-in. The app asks for one permission, `INTERNET`, and uses it for exactly one thing: fetching the link you paste or share. There is no catalogue, no browsing and no tracking.
 
@@ -42,6 +43,15 @@ Exporting is the one write the app makes outside its own storage, and it goes to
 - Android 8 and 9: the public Downloads directory directly, which needs `WRITE_EXTERNAL_STORAGE`. The permission is declared with `android:maxSdkVersion="28"` and requested only on those versions.
 
 The copy in Downloads is a file. It is not an installed world: import it into the game, or into this app and open it, to play it.
+
+## App icon
+
+The launcher icon is built from one piece of artwork into a proper adaptive icon.
+
+- **Foreground layer**, `mipmap-*/ic_launcher_foreground.png`, 108dp square with a transparent surround. The artwork is scaled by a single factor (it is never stretched) to 0.68 of the canvas, which puts the cube's half-diagonal at 33dp: everything that matters stays inside the 66dp safe zone, so no launcher mask clips it. Its own background fades out over the last few percent, so the edge of the bitmap never shows.
+- **Background layer**, a flat colour sampled from the artwork itself (`#EFDAB9`, the median of the artwork's outer ring, stored as `modon_launcher_background` in `values/colors.xml`).
+- **Legacy icons**, `mipmap-*/ic_launcher.png` and `ic_launcher_round.png` at all five densities, for launchers that do not use adaptive icons.
+- `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` put the two layers together. There is no vector fallback: the icon is the artwork, and a vector redraw would not be the same icon.
 
 ## Pack icons
 
@@ -94,26 +104,27 @@ A link is fetched by `data/LinkDownloader.kt`, which is one `HttpURLConnection` 
 `MainActivity` accepts both share-sheet shapes:
 
 - `ACTION_SEND` with `EXTRA_STREAM` is a file shared from another app. It goes straight into the import path, exactly like a picked file.
+- `ACTION_SEND_MULTIPLE` with several `EXTRA_STREAM` URIs is a batch shared from a file manager or a browser. Every stream is imported, and the ones after the first wait in the library.
 - `ACTION_SEND` with only `EXTRA_TEXT` is a link shared from a browser or a chat. The link is pulled out of the text, since a browser's share text is usually the page title followed by the URL, and downloaded.
 - `ACTION_VIEW` with a `content://` or `file://` URI is "open with", and is imported. An `http`/`https` URI is downloaded.
 
-The `ACTION_SEND` filter uses the wildcard MIME type `*/*` on purpose: Android has no reliable MIME type for these three extensions, and a narrower filter would hide the app for exactly the files it wants. The `ACTION_VIEW` filter is narrower, limited to `application/octet-stream`, `application/zip` and `application/x-zip-compressed` on `content` URIs, plus path patterns for the three extensions on `file` URIs, so the app does not offer itself for every file on the phone. Anything shared that is not a pack is refused with a message saying so.
+The `ACTION_SEND` and `ACTION_SEND_MULTIPLE` filters use the wildcard MIME type `*/*` on purpose: Android has no reliable MIME type for these three extensions, and a narrower filter would hide the app for exactly the files it wants. The `ACTION_VIEW` filter is narrower, limited to `application/octet-stream`, `application/zip` and `application/x-zip-compressed` on `content` URIs, plus path patterns for the three extensions on `file` URIs, so the app does not offer itself for every file on the phone. Anything shared that is not a pack is refused with a message saying so.
 
 ## How an import runs
 
-1. You tap **Add add-on**, **Add resource pack** or **Add world** on the Import screen, or you paste a link and tap **Download**, or you share a file or a link to the app from another app.
-2. The system file picker opens. It is opened with the wildcard type `*/*` on purpose: Android has no reliable MIME type for these extensions, and filtering would grey out the files we want. The app checks the extension itself and rejects anything else.
-3. The picked file, or the downloaded one, is copied into the app's private storage, under a sanitised filename that keeps the original extension. A name that already exists gets a `-2`, `-3` suffix.
-4. `PackInspector` opens the copy as a zip and reads its `manifest.json` to find out what the file really contains, and to take the pack's display name from the manifest header.
-5. The row is written to `filesDir/library.json` and the pack is handed to Minecraft.
-6. The Import screen reports what happened: sent to the game, saved but Minecraft missing, saved but no app would open it, or the import failed. A saved pack can be sent again from the Library.
+1. You tap **Add add-on**, **Add resource pack** or **Add world** on the Import screen, or you paste a link and tap **Download**, or you share one or more files to the app from another app.
+2. The system file picker opens with `EXTRA_ALLOW_MULTIPLE`, so several files can be selected at once. It is opened with the wildcard type `*/*` on purpose: Android has no reliable MIME type for these extensions, and filtering would grey out the files we want. The app checks each extension itself and rejects anything else.
+3. Every picked file, or the downloaded one, is copied into the app's private storage, under a sanitised filename that keeps the original extension. A name that already exists gets a `-2`, `-3` suffix.
+4. `PackInspector` opens each copy as a zip and reads its `manifest.json` to find out what the file really contains, and to take the pack's display name from the manifest header.
+5. Every row is written to `filesDir/library.json`. Then the **first** file is handed to Minecraft and the rest are written to `filesDir/handoff-queue.json`, in the order they were picked.
+6. The Import screen reports what happened: how many files were imported, which one went to the game, how many are waiting, and whether any selected file could not be imported at all. A waiting file can be sent with **Send the next one**, and the same button sits at the top of the Library and Worlds lists while the queue is not empty.
 
 ## Screens
 
 Four tabs along the bottom (Library, Worlds, Import, Settings), plus a help dialog reachable from the Library and Settings screens.
 
 **Library** (`ui/LibraryScreen.kt`)
-The list of imported packs and add-ons, newest first, with a count. Worlds are not here: they live in their own tab. Each row shows the pack's icon (or its type chip when it has none), the pack name, its type, its size, the import date, and a chip saying whether it has been sent to the game. Tapping a row sends it to Minecraft again; the overflow menu also offers deleting it, behind a confirmation. An empty library offers the import action. A note at the top says that enabling happens inside the world, with a link to the steps.
+The list of imported packs and add-ons, newest first, with a count. Worlds are not here: they live in their own tab. Each row shows the pack's icon (or its type chip when it has none), the pack name, its type, its size, the import date, and a chip saying whether it has been sent to the game. Tapping a row sends it to Minecraft again; the overflow menu also offers deleting it, behind a confirmation. An empty library offers the import action. While a batch import still has files waiting, a card at the top says how many and offers **Send the next one**, and those rows say **Waiting to open** instead of **Not sent yet**. A note at the top says that enabling happens inside the world, with a link to the steps.
 
 **Worlds** (`ui/WorldsScreen.kt`)
 The list of worlds this app holds, each with its icon or type chip, its name, size, date added and file count. Tapping a row opens the world: its name from `levelname.txt`, size, date added, files inside, status, a **Save a copy to Downloads** action, **Open in Minecraft**, and **Delete from library**. A card at the top of the list states the Android limit on the game's own world folder.
@@ -266,6 +277,12 @@ app/src/main/
     └── font/                      bundled font family
 ```
 
+## What changed in 1.1.1
+
+- **New launcher icon**, an adaptive icon built from the artwork, with the background colour sampled from it and legacy square and round PNGs kept.
+- **Settings shows the language the app is actually using.** `SettingsStore.language()` defaulted to Arabic while the activity's own fallback was English, so a fresh install opened in English with Arabic highlighted in Settings. There is one default now (`DEFAULT_LANGUAGE = "en"`), used by every reader. The theme selector got the same treatment (`DEFAULT_THEME = "system"`, which is what it already displayed).
+- **Multi-file import.** The picker allows several files, the share sheet accepts several streams, every file is imported in one pass, and the extra files wait in a queue with a clear way to send the next one. Worlds use the same path.
+
 ## Limits in this version
 
 - **Direct links only.** The link must point at the file itself. A download page is detected and reported, not scraped: the app does not try to guess the file behind a page, so the browser's download button is still the route for most sites.
@@ -274,6 +291,7 @@ app/src/main/
 - **No reading of the game's state.** The library records what this app imported and whether it handed the file over; it cannot see what Minecraft has installed or enabled.
 - **Enabling and removing stay in the game.** Open the world, tap Edit, open Packs, pick the pack and activate it.
 - **The picker shows every file,** because the platform filters by MIME type rather than extension. The app rejects anything that is not `.mcpack`, `.mcaddon` or `.mcworld`.
+- **The game takes one file at a time.** A multi-file import sends the first file and queues the rest. That is the honest version of a batch: the app does not fire one intent per file, because Minecraft would only see the last one.
 - **No pack detail screen and no history of past imports** beyond the row status. Worlds do have a detail screen.
 - **The Worlds tab only knows this app's worlds.** The game's own worlds are in a folder Android 11+ will not let any app read, so they cannot be listed or exported from here.
 - **A world copied to Downloads is a file,** not an installed world. It still has to be imported into the game.

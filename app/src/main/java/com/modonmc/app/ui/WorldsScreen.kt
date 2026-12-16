@@ -61,6 +61,9 @@ fun WorldsScreen(
     missingFiles: Set<String>,
     exportingId: String?,
     iconPath: (PackItem) -> String?,
+    queuedIds: Set<String>,
+    queuedCount: Int,
+    onSendNext: () -> Unit,
     onSelect: (PackItem?) -> Unit,
     onOpen: (PackItem) -> Unit,
     onExport: (PackItem) -> Unit,
@@ -83,6 +86,9 @@ fun WorldsScreen(
             worlds = worlds,
             missingFiles = missingFiles,
             iconPath = iconPath,
+            queuedIds = queuedIds,
+            queuedCount = queuedCount,
+            onSendNext = onSendNext,
             onSelect = onSelect,
             onOpen = onOpen,
             onDelete = onDelete,
@@ -96,6 +102,9 @@ private fun WorldList(
     worlds: List<PackItem>,
     missingFiles: Set<String>,
     iconPath: (PackItem) -> String?,
+    queuedIds: Set<String>,
+    queuedCount: Int,
+    onSendNext: () -> Unit,
     onSelect: (PackItem) -> Unit,
     onOpen: (PackItem) -> Unit,
     onDelete: (PackItem) -> Unit,
@@ -131,6 +140,10 @@ private fun WorldList(
         }
 
         item {
+            QueueBanner(count = queuedCount, onSendNext = onSendNext)
+        }
+
+        item {
             SectionCard {
                 Text(
                     text = stringResource(R.string.worlds_info_title),
@@ -160,6 +173,7 @@ private fun WorldList(
                 WorldRow(
                     world = world,
                     fileMissing = world.id in missingFiles,
+                    queued = world.id in queuedIds,
                     iconPath = iconPath(world),
                     onOpenDetail = { onSelect(world) },
                     onOpenGame = { onOpen(world) },
@@ -196,6 +210,7 @@ private fun WorldList(
 private fun WorldRow(
     world: PackItem,
     fileMissing: Boolean,
+    queued: Boolean,
     iconPath: String?,
     onOpenDetail: () -> Unit,
     onOpenGame: () -> Unit,
@@ -247,6 +262,12 @@ private fun WorldRow(
                         text = stringResource(R.string.library_file_cleared),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
+                    )
+                } else if (queued) {
+                    Text(
+                        text = stringResource(R.string.status_queued),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }

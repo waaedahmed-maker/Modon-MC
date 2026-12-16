@@ -2,7 +2,7 @@
 
 An Android app that gets Minecraft Bedrock packs onto your phone, hands them to Minecraft through the game's own import flow, and keeps a library of everything you have imported.
 
-- Version 1.0.3 (versionCode 4)
+- Version 1.1.0 (versionCode 5)
 - Application ID `com.modonmc.app`
 - Android 8.0 (API 26) and later
 
@@ -12,9 +12,46 @@ An Android app that gets Minecraft Bedrock packs onto your phone, hands them to 
 - **Download from a link.** Paste a direct link to a pack file. The app shows percentage, current speed, downloaded size and a cancel while downloading, then runs it through the same import and handoff. If the link turns out to be a web page instead of a file, the app says so instead of saving a broken file.
 - **Share to the app.** Share a file or a link from a browser, a chat app or a file manager and pick Modon MC. A shared file is imported; a shared link is downloaded. The same path either way.
 - **Hand it to the game.** The pack opens through Minecraft's own import flow, so the game does the installing. If Minecraft is not installed, the app says so and keeps the pack in the library.
-- **Library.** Every imported pack with its name, type, size, import date, and whether it has been sent to the game. Tap a row to send it again, offline. The row menu deletes it from the library.
+- **Library.** Every imported pack with its name, type, size, import date, and whether it has been sent to the game. Tap a row to send it again, offline. The row menu deletes it from the library. Each row shows the pack's own icon when it has one.
+- **Worlds.** `.mcworld` files get their own tab instead of sitting in the pack list. Open one to see its name, size, the date it was added, how many files are inside it, and to save a copy out to the phone's Downloads folder.
+- **English by default.** The app opens in English, with Arabic one tap away in Settings.
 
 No account and no sign-in. The app asks for one permission, `INTERNET`, and uses it for exactly one thing: fetching the link you paste or share. There is no catalogue, no browsing and no tracking.
+
+## Worlds
+
+A `.mcworld` is a whole save, not a pack that gets enabled inside one, so it does not belong in the pack list. Importing or downloading one puts it in the **Worlds** tab, and the app never treats it as an add-on.
+
+Opening a world shows:
+
+- the world's own name, read from `levelname.txt` inside the archive (the same file the game writes next to `level.dat`), with the file's name underneath;
+- the size of the stored file, the date it was added, and the number of files inside the archive;
+- whether it has been sent to the game;
+- **Save a copy to Downloads**, which writes the `.mcworld` into the phone's public Downloads folder so it can be moved to a computer or another phone.
+
+### The limit, stated plainly
+
+Minecraft keeps its own worlds under `Android/data/com.mojang.minecraftpe`. Android 11 and later blocks every app from reading that folder, so this app cannot see, list, describe or export a world that only exists inside the game.
+
+The Worlds tab therefore lists **only the worlds this app holds**: the ones imported or downloaded through it. It does not pretend to mirror the game. A world that has been imported into Minecraft is still in this app's library, and opening it here hands the file to the game again.
+
+Exporting is the one write the app makes outside its own storage, and it goes to Downloads, never to the game folder:
+
+- Android 10 and later: `MediaStore.Downloads`, with the entry written as pending and published when complete. No permission is needed.
+- Android 8 and 9: the public Downloads directory directly, which needs `WRITE_EXTERNAL_STORAGE`. The permission is declared with `android:maxSdkVersion="28"` and requested only on those versions.
+
+The copy in Downloads is a file. It is not an installed world: import it into the game, or into this app and open it, to play it.
+
+## Pack icons
+
+Each library row shows the pack's own `pack_icon.png` as its thumbnail.
+
+- The icon is extracted **once, at import**, from the pack's zip and cached as `filesDir/icons/<row id>.png`. The list reads a small PNG from the cache, so scrolling never opens an archive.
+- A `.mcaddon` that bundles several packs has one icon per inner folder; the shallowest `pack_icon.png` in the archive wins.
+- The stored pack file is never rewritten. The cached icon is separate from it, so it can never end up inside the `.mcpack`, `.mcaddon` or `.mcworld`, nor in a world exported to Downloads.
+- A pack with no icon, or one whose archive cannot be read, draws the type chip instead. There is no broken image and no empty square.
+- Deleting a library entry deletes its cached icon with it. **Clear old files** keeps the icons, because it keeps the rows.
+- The extraction is bounded: at most 4000 entries scanned, at most 2 MB per icon, and the bytes must start with the PNG signature.
 
 ## Why it hands files to Minecraft instead of writing into the game folder
 
@@ -72,10 +109,13 @@ The `ACTION_SEND` filter uses the wildcard MIME type `*/*` on purpose: Android h
 
 ## Screens
 
-Three tabs along the bottom, plus a help dialog reachable from the Library and Settings screens.
+Four tabs along the bottom (Library, Worlds, Import, Settings), plus a help dialog reachable from the Library and Settings screens.
 
 **Library** (`ui/LibraryScreen.kt`)
-The list of imported packs, newest first, with a count. Each row shows the pack name, its type, its size, the import date, and a chip saying whether it has been sent to the game. Tapping a row sends it to Minecraft again; the overflow menu also offers deleting it, behind a confirmation. An empty library offers the import action. A note at the top says that enabling happens inside the world, with a link to the steps.
+The list of imported packs and add-ons, newest first, with a count. Worlds are not here: they live in their own tab. Each row shows the pack's icon (or its type chip when it has none), the pack name, its type, its size, the import date, and a chip saying whether it has been sent to the game. Tapping a row sends it to Minecraft again; the overflow menu also offers deleting it, behind a confirmation. An empty library offers the import action. A note at the top says that enabling happens inside the world, with a link to the steps.
+
+**Worlds** (`ui/WorldsScreen.kt`)
+The list of worlds this app holds, each with its icon or type chip, its name, size, date added and file count. Tapping a row opens the world: its name from `levelname.txt`, size, date added, files inside, status, a **Save a copy to Downloads** action, **Open in Minecraft**, and **Delete from library**. A card at the top of the list states the Android limit on the game's own world folder.
 
 **Import** (`ui/ImportScreen.kt`)
 A **From a file** card with three entry points: add-on, resource pack, and a smaller button for worlds, each with a one-line hint about what that kind of file contains, and the supported extensions below them. Then a **From a link** card: a field for a direct link, a download button, and a note that most download pages are pages rather than files. The screen then shows the state of the last import: preparing, downloading with percentage, speed, size and a cancel, a success card with the follow-up steps, or one of the failure cards, each with the right next action.
@@ -86,7 +126,12 @@ Language (Arabic, English, or follow system), theme (light, dark, or follow syst
 **How it works** (`ui/HelpDialog.kt`)
 Why enabling happens inside the game, why the app has no access to the game folder, what the library is and is not, and the four steps for enabling a pack in Minecraft.
 
-The app ships its strings in both Arabic and English: `res/values/strings.xml` holds the Arabic default, `res/values-en/strings.xml` the English one. Arabic is the first-run default and can be changed in Settings, which recreates the activity so the layout direction follows.
+The app ships its strings in English and Arabic, with **English as the default**:
+
+- `res/values/strings.xml` holds the English strings. This is the default resource set, so the app opens in English and a phone whose system language is neither English nor Arabic still gets English.
+- `res/values-ar/strings.xml` holds the Arabic ones.
+- Settings offers **English**, **Arabic** and **Follow system**. The choice is stored in `SharedPreferences` and applied in `attachBaseContext` before the activity builds its resources, so the whole UI and its layout direction follow it. Changing it recreates the activity.
+- Every key exists in both files, with matching format specifiers. Three keys are marked `translatable="false"` and live only in the default: `app_name`, `repo_url_display` and `license_name`.
 
 ## What a pack is, and how the app tells them apart
 
@@ -135,9 +180,43 @@ The APK lands in `app/build/outputs/apk/debug/`.
 Each run uploads:
 
 - **`modon-mc-debug-apk`** from `app/build/outputs/apk/debug/`. This is the one to install on a phone. The run fails if no APK is produced.
-- **`modon-mc-release-apk`** from `app/build/outputs/apk/release/`. The release build type is signed with the debug key so CI always produces an installable file without a committed keystore. It is for testing only, not for publishing.
+- **`modon-mc-release-apk`** from `app/build/outputs/apk/release/`. CI has no keystore, so this one falls back to the debug key. It is a build check, not the file to install.
 
-Install by opening the APK on the phone and allowing installs from that source. Because the debug key differs between machines, uninstall an older build before installing a new one signed elsewhere.
+Install by opening the APK on the phone and allowing installs from that source.
+
+**A signed release is built where the keystore is**, not in CI. See below.
+
+## Release signing
+
+Until 1.1.0 every build was debug-signed, which meant uninstalling the old app before installing a new one, because the debug key is generated per machine.
+
+A release keystore now exists and is kept **outside the repository**:
+
+- The keystore is stored in the vault as the login entry **`Modon MC release keystore`**: the base64 of the `.jks` file in the username field, and the store/key password in the password field. The keystore uses PKCS12, RSA 2048, alias `modon`, valid for 10000 days, and one password for both the store and the key.
+- `signingConfigs.release` in `app/build.gradle.kts` reads `keystore.properties` from the project root. That file is gitignored, as is the `.jks` itself.
+- With no `keystore.properties` the release build type falls back to the debug key, so a fresh clone and CI still produce an installable file instead of failing.
+
+`keystore.properties` looks like this (`keystore.properties.example` in the repo shows the shape, with no secrets):
+
+```
+storeFile=modon-release.jks
+storePassword=<the vault password>
+keyAlias=modon
+keyPassword=<the vault password>
+```
+
+To build a signed release on a fresh machine:
+
+1. Retrieve the keystore from the vault. Its first use needs a one-time approval from the user for sandbox access, then:
+   `tools vault write-file --key username --name "Modon MC release keystore"` gives a private file holding the base64, and `--key password` gives the password.
+2. `base64 -d < that file > modon-release.jks` in the project root.
+3. Write `keystore.properties` from the template, with that password in both password fields.
+4. `gradle assembleRelease`. The APK in `app/build/outputs/apk/release/` is signed with `CN=Modon MC`; `apksigner verify --print-certs` shows it.
+5. Delete `modon-release.jks` and `keystore.properties` when done. The vault entry is the only copy that matters.
+
+Because 1.1.0 is the first build with this key, installing it over a debug-signed 1.0.3 needs one uninstall first. After that, later releases install over each other.
+
+Never commit `keystore.properties`, the `.jks`, or the password. Losing the keystore means the next build cannot update an installed copy.
 
 ## Stack
 
@@ -164,21 +243,24 @@ app/src/main/
 │   ├── data/
 │   │   ├── PackItem.kt            PackKind and PackContent models, library row
 │   │   ├── PackRequest.kt         which entry point was tapped
-│   │   ├── PackInspector.kt       manifest.json reading and classification
+│   │   ├── PackInspector.kt       manifest.json reading, classification, levelname.txt
+│   │   ├── PackIcon.kt            pack_icon.png extraction into the icon cache
+│   │   ├── WorldExporter.kt       copy a world out to Downloads (MediaStore, or legacy)
 │   │   ├── LinkDownloader.kt      direct-link download: redirects, filename, HTML check, cap, cancel
 │   │   ├── PackImporter.kt        copy, FileProvider URI, ACTION_VIEW handoff
 │   │   ├── LibraryStore.kt        library.json read/write, delete, storage totals
 │   │   └── SettingsStore.kt       language and theme in SharedPreferences
 │   └── ui/
 │       ├── LibraryScreen.kt       the list and its row menu
+│       ├── WorldsScreen.kt        worlds list, world detail, export action
 │       ├── ImportScreen.kt        entry points and import result cards
 │       ├── SettingsScreen.kt      language, theme, storage, about
 │       ├── HelpDialog.kt          how it works, and the enabling steps
 │       ├── Components.kt          shared cards, chips, buttons, formatters
 │       └── theme/Theme.kt         colours, type, light and dark schemes
 └── res/
-    ├── values/strings.xml         Arabic strings (default locale)
-    ├── values-en/strings.xml      English strings
+    ├── values/strings.xml         English strings (default locale)
+    ├── values-ar/strings.xml      Arabic strings
     ├── xml/file_paths.xml         the FileProvider path that keeps the filename
     └── font/                      bundled font family
 ```
@@ -191,7 +273,9 @@ app/src/main/
 - **No reading of the game's state.** The library records what this app imported and whether it handed the file over; it cannot see what Minecraft has installed or enabled.
 - **Enabling and removing stay in the game.** Open the world, tap Edit, open Packs, pick the pack and activate it.
 - **The picker shows every file,** because the platform filters by MIME type rather than extension. The app rejects anything that is not `.mcpack`, `.mcaddon` or `.mcworld`.
-- **No pack detail screen and no history of past imports** beyond the row status.
+- **No pack detail screen and no history of past imports** beyond the row status. Worlds do have a detail screen.
+- **The Worlds tab only knows this app's worlds.** The game's own worlds are in a folder Android 11+ will not let any app read, so they cannot be listed or exported from here.
+- **A world copied to Downloads is a file,** not an installed world. It still has to be imported into the game.
 
 ## Licence
 

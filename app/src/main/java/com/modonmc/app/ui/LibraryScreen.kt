@@ -47,6 +47,7 @@ import com.modonmc.app.ui.theme.ModonMonoFamily
 fun LibraryScreen(
     packs: List<PackItem>,
     missingFiles: Set<String>,
+    iconPath: (PackItem) -> String?,
     onImport: () -> Unit,
     onOpen: (PackItem) -> Unit,
     onDelete: (PackItem) -> Unit,
@@ -115,6 +116,7 @@ fun LibraryScreen(
                 PackRow(
                     pack = pack,
                     fileMissing = pack.id in missingFiles,
+                    iconPath = iconPath(pack),
                     onOpen = { onOpen(pack) },
                     onDelete = { pendingDelete = pack }
                 )
@@ -155,6 +157,7 @@ fun LibraryScreen(
 private fun PackRow(
     pack: PackItem,
     fileMissing: Boolean,
+    iconPath: String?,
     onOpen: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -174,22 +177,7 @@ private fun PackRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = kindLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
+            PackThumbnail(iconPath = iconPath, fallback = kindLabel)
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(

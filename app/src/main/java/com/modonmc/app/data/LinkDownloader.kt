@@ -56,7 +56,7 @@ object LinkDownloader {
     private const val MAX_REDIRECTS = 5
     private const val SNIFF_BYTES = 1024
     private const val USER_AGENT =
-        "Mozilla/5.0 (Linux; Android) ModonMC/1.0.3 (+https://github.com/waaedahmed-maker/Modon-MC)"
+        "Mozilla/5.0 (Linux; Android) ModonMC/1.1.0 (+https://github.com/waaedahmed-maker/Modon-MC)"
 
     data class DownloadProgress(
         val percent: Int,

@@ -1,142 +1,168 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Arabic is the default locale. English lives in values-en/. -->
+<!-- English is the default locale (values/). Arabic lives in values-ar/. -->
 <resources>
-    <string name="app_name" translatable="false">Modon MC</string>
 
     <!-- Navigation -->
-    <string name="tab_library">المكتبة</string>
-    <string name="tab_import">استيراد</string>
-    <string name="tab_settings">الإعدادات</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_import">Import</string>
+    <string name="tab_settings">Settings</string>
 
     <!-- Library -->
-    <string name="library_title">المكتبة</string>
-    <string name="library_count">%1$d حزمة</string>
-    <string name="library_empty_title">المكتبة فاضية</string>
-    <string name="library_empty_body">استورد أول حزمة وهتلاقيها هنا. التطبيق بيحفظ نسخة عنده وبيسلّمها لماينكرافت.</string>
-    <string name="library_info_title">التفعيل بيحصل جوه العالم</string>
-    <string name="library_info_body">من هنا بنستورد بس. ماينكرافت هي اللي بتسطّب وتفعّل.</string>
-    <string name="library_info_action">شوف الخطوات</string>
-    <string name="library_menu_delete">امسح من المكتبة</string>
-    <string name="library_menu_open">افتح في ماينكرافت</string>
-    <string name="library_missing_file">الملف المحفوظ مش موجود. امسح السطر واستورد الحزمة تاني.</string>
+    <string name="library_title">Library</string>
+    <string name="library_count">%1$d packs</string>
+    <string name="library_empty_title">Your library is empty</string>
+    <string name="library_empty_body">Import your first pack and it will show up here. The app keeps its own copy and hands it to Minecraft.</string>
+    <string name="library_info_title">Enabling happens inside the world</string>
+    <string name="library_info_body">This app only imports. Minecraft installs and enables the pack.</string>
+    <string name="library_info_action">See the steps</string>
+    <string name="library_menu_delete">Delete from library</string>
+    <string name="library_menu_open">Open in Minecraft</string>
+    <string name="library_missing_file">The saved file is gone. Delete this row and import the pack again.</string>
 
-    <string name="type_world">عالم</string>
-    <string name="type_addon">إضافة</string>
-    <string name="type_pack">حزمة</string>
-    <string name="type_bundle">إضافة</string>
-    <string name="type_behavior">سلوك</string>
-    <string name="type_resource">موارد</string>
+    <string name="type_world">World</string>
+    <string name="type_addon">Add-on</string>
+    <string name="type_pack">Pack</string>
+    <string name="type_bundle">Add-on</string>
+    <string name="type_behavior">Behaviour</string>
+    <string name="type_resource">Resource</string>
 
-    <string name="status_delivered">اتسلمت للعبة</string>
-    <string name="status_not_delivered">لسه ما اتسلمتش</string>
+    <string name="status_delivered">Sent to the game</string>
+    <string name="status_not_delivered">Not sent yet</string>
 
     <!-- Actions -->
-    <string name="action_import_pack">استورد حزمة</string>
-    <string name="action_add_addon">أضف إضافة</string>
-    <string name="action_add_resource">أضف حزمة موارد</string>
-    <string name="action_add_world">أضف عالم</string>
-    <string name="action_open_in_minecraft">افتح في ماينكرافت</string>
-    <string name="action_keep_in_library">سيبها في المكتبة</string>
-    <string name="action_delete_from_library">امسح من المكتبة</string>
-    <string name="action_import_another">استورد حزمة تانية</string>
-    <string name="action_delete">امسح</string>
-    <string name="action_cancel">إلغاء</string>
-    <string name="action_confirm">أيوه</string>
-    <string name="action_close">خلاص</string>
-    <string name="action_clear_old_files">فضّي الملفات القديمة</string>
-    <string name="action_clear_library">امسح كل المكتبة</string>
+    <string name="action_import_pack">Import a pack</string>
+    <string name="action_add_addon">Add add-on</string>
+    <string name="action_add_resource">Add resource pack</string>
+    <string name="action_add_world">Add world</string>
+    <string name="action_open_in_minecraft">Open in Minecraft</string>
+    <string name="action_keep_in_library">Keep it in the library</string>
+    <string name="action_delete_from_library">Delete from library</string>
+    <string name="action_import_another">Import another pack</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Yes</string>
+    <string name="action_close">Close</string>
+    <string name="action_clear_old_files">Clear old files</string>
+    <string name="action_clear_library">Clear the whole library</string>
 
     <!-- Delete / clear dialogs -->
-    <string name="delete_title">تمسح الحزمة من المكتبة؟</string>
-    <string name="delete_body">هتتشال من المكتبة والنسخة المحفوظة في التطبيق هتتمسح. اللي جوه ماينكرافت مش هيتأثر.</string>
-    <string name="clear_title">تمسح الملفات المحفوظة؟</string>
-    <string name="clear_body">النسخ المحفوظة في التطبيق هتتمسح والمساحة هتتفضّى، والسجل هيفضل في المكتبة. الحزم اللي جوه ماينكرافت مش هتتأثر.</string>
+    <string name="delete_title">Delete this pack from the library?</string>
+    <string name="delete_body">It leaves the library and the copy saved by the app is deleted. Anything already inside Minecraft is not affected.</string>
+    <string name="clear_title">Clear the saved files?</string>
+    <string name="clear_body">The copies saved in the app are deleted and the space is freed, and the list stays in the library. Packs inside Minecraft are not affected.</string>
 
     <!-- Import -->
-    <string name="import_title">استيراد</string>
-    <string name="import_pick_title">من ملف</string>
-    <string name="import_pick_body">اختار الملف من التنزيلات أو مدير الملفات.</string>
-    <string name="import_supported">بندعم .mcpack و .mcaddon و .mcworld</string>
-    <string name="import_addon_hint">.mcaddon بيجيب السلوك والموارد مع بعض، أو .mcpack فيه سلوك</string>
-    <string name="import_resource_hint">.mcpack فيه موارد بس: خامات، أصوات، واجهة</string>
-    <string name="import_world_hint">.mcworld</string>
-    <string name="import_mismatch_resource">الملف ده حزمة موارد مش إضافة، بس سلمناه لماينكرافت برضه.</string>
-    <string name="import_mismatch_addon">الملف ده إضافة مش حزمة موارد، بس سلمناه لماينكرافت برضه.</string>
-    <string name="import_mismatch_world">الملف ده عالم مش حزمة، بس سلمناه لماينكرافت برضه.</string>
-    <string name="import_copying">بنجهّز الحزمة…</string>
-    <string name="import_success_title">الحزمة راحت لماينكرافت</string>
-    <string name="import_success_body">كمّل جوه اللعبة: افتح العالم، تعديل، الحزم، فعّل الحزمة.</string>
-    <string name="import_saved_title">اتحفظت في المكتبة</string>
-    <string name="import_saved_body">تقدر تسلّمها لماينكرافت في أي وقت من المكتبة.</string>
-    <string name="import_failed_title">الاستيراد ما كملش</string>
-    <string name="error_wrong_type">الملف ده مش حزمة ماينكرافت. بندعم .mcpack و .mcaddon و .mcworld بس.</string>
-    <string name="error_copy_failed">مقدرناش نقرا الملف أو نحفظه. جرّب تختاره تاني.</string>
-    <string name="error_no_minecraft_title">ماينكرافت مش متسطّبة</string>
-    <string name="error_no_minecraft_body">الحزمة اتحفظت في المكتبة، بس محتاجة ماينكرافت عشان تتسطّب. نزّل اللعبة وبعدها افتحها من المكتبة.</string>
-    <string name="error_launch_failed">ماينكرافت موجودة بس ما فتحتش الحزمة. افتح اللعبة يدوي وجرّب تاني من المكتبة.</string>
-    <string name="error_no_handler_title">مفيش تطبيق يفتح النوع ده</string>
-    <string name="error_no_handler_body">الحزمة محفوظة في المكتبة، بس مفيش تطبيق على الجهاز بيفتح الملف ده. اتأكد إن ماينكرافت متسطبة.</string>
+    <string name="import_title">Import</string>
+    <string name="import_pick_title">From a file</string>
+    <string name="import_pick_body">Pick the file from Downloads or your file manager.</string>
+    <string name="import_supported">We support .mcpack, .mcaddon and .mcworld</string>
+    <string name="import_addon_hint">A .mcaddon brings behaviour and resources together, or a .mcpack with behaviour</string>
+    <string name="import_resource_hint">A .mcpack with resources only: textures, sounds, UI</string>
+    <string name="import_world_hint">A .mcworld file</string>
+    <string name="import_mismatch_resource">That file is a resource pack, not an add-on. We sent it to Minecraft anyway.</string>
+    <string name="import_mismatch_addon">That file is an add-on, not a resource pack. We sent it to Minecraft anyway.</string>
+    <string name="import_mismatch_world">That file is a world, not a pack. We sent it to Minecraft anyway.</string>
+    <string name="import_copying">Preparing the pack…</string>
+    <string name="import_success_title">The pack went to Minecraft</string>
+    <string name="import_success_body">Finish inside the game: open the world, Edit, Packs, then enable the pack.</string>
+    <string name="import_saved_title">Saved in the library</string>
+    <string name="import_saved_body">You can send it to Minecraft from the library at any time.</string>
+    <string name="import_failed_title">The import did not finish</string>
+    <string name="error_wrong_type">That file is not a Minecraft pack. Only .mcpack, .mcaddon and .mcworld are supported.</string>
+    <string name="error_copy_failed">We could not read or save the file. Try picking it again.</string>
+    <string name="error_no_minecraft_title">Minecraft is not installed</string>
+    <string name="error_no_minecraft_body">The pack is saved in the library, but it needs Minecraft to install. Install the game, then open it from the library.</string>
+    <string name="error_launch_failed">Minecraft is installed but did not take the pack. Open the game yourself and try again from the library.</string>
+    <string name="error_no_handler_title">No app can open this kind of file</string>
+    <string name="error_no_handler_body">The pack is saved in the library, but no app on this device opens this file. Check that Minecraft is installed.</string>
 
     <!-- Download from a link -->
-    <string name="import_link_title">من لينك</string>
-    <string name="import_link_body">الصق لينك مباشر لملف .mcaddon أو .mcpack أو .mcworld.</string>
+    <string name="import_link_title">From a link</string>
+    <string name="import_link_body">Paste a direct link to a .mcaddon, .mcpack or .mcworld file.</string>
     <string name="import_link_hint">https://example.com/pack.mcaddon</string>
-    <string name="import_link_note">اللينك المباشر بس. لو اللينك صفحة تحميل، التطبيق هيقولك كده، وتنزّل الملف من المتصفح وتستورده من «من ملف».</string>
-    <string name="action_download">نزّل</string>
-    <string name="action_cancel_download">إلغاء التنزيل</string>
-    <string name="import_downloading">بننزّل الحزمة…</string>
-    <string name="import_downloading_percent">بننزّل الحزمة… %1$d%%</string>
-    <string name="import_download_speed_kb_s">السرعة: %1$.1f كيلوبايت/ث</string>
-    <string name="import_download_speed_mb_s">السرعة: %1$.1f ميجابايت/ث</string>
-    <string name="import_download_size_known">تم تنزيل %1$s من %2$s</string>
-    <string name="import_download_size_unknown">تم تنزيل %1$s</string>
-    <string name="error_not_a_link">ده مش لينك. الصق لينك بيبدأ بـ https:// أو http://.</string>
-    <string name="error_html_page">اللينك ده بيفتح صفحة ويب، مش ملف حزمة. التطبيق بينزّل الملف نفسه بس، والصفحة دي مش بتنزّله. افتح اللينك في المتصفح، دوس على زرار التحميل، وبعدين استورد الملف من «استيراد» ← «من ملف». ولو المتصفح نزّل الملف، تقدر كمان تشاركه للتطبيق من زرار المشاركة.</string>
-    <string name="error_too_large">الملف أكبر من الحد المسموح (%1$s). نزّله على الكمبيوتر أو اختار حزمة أصغر.</string>
-    <string name="error_download_failed">التنزيل ما كملش. اتأكد من الاتصال واللينك وجرّب تاني.</string>
-    <string name="error_download_cancelled">اتلغى التنزيل. مفيش حاجة اتسجلت في المكتبة.</string>
-    <string name="library_file_cleared">النسخة المحفوظة اتشالت — استوردها تاني لو محتاجها.</string>
+    <string name="import_link_note">Direct links only. If the link opens a download page, the app says so, and you download the file in the browser and import it from a file.</string>
+    <string name="action_download">Download</string>
+    <string name="action_cancel_download">Cancel download</string>
+    <string name="import_downloading">Downloading the pack…</string>
+    <string name="import_downloading_percent">Downloading the pack… %1$d%%</string>
+    <string name="import_download_speed_kb_s">Speed: %1$.1f KB/s</string>
+    <string name="import_download_speed_mb_s">Speed: %1$.1f MB/s</string>
+    <string name="import_download_size_known">Downloaded %1$s of %2$s</string>
+    <string name="import_download_size_unknown">Downloaded %1$s</string>
+    <string name="error_not_a_link">That is not a link. Paste one that starts with https:// or http://.</string>
+    <string name="error_html_page">That link opens a web page, not a pack file. The app only downloads the file itself, and this page does not send one. Open the link in your browser, tap the download button there, then import the file from a file. If the browser downloaded it, you can also share the file to this app.</string>
+    <string name="error_too_large">The file is larger than the limit (%1$s). Download it on a computer or pick a smaller pack.</string>
+    <string name="error_download_failed">The download did not finish. Check the connection and the link, then try again.</string>
+    <string name="error_download_cancelled">The download was cancelled. Nothing was added to the library.</string>
+    <string name="library_file_cleared">The saved copy was cleared. Import it again if you need it.</string>
 
     <!-- Settings -->
-    <string name="settings_title">الإعدادات</string>
-    <string name="settings_language">اللغة</string>
-    <string name="settings_theme">المظهر</string>
-    <string name="settings_system">حسب النظام</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_system">Follow system</string>
     <string name="settings_arabic">العربية</string>
     <string name="settings_english">English</string>
-    <string name="settings_light">فاتح</string>
-    <string name="settings_dark">غامق</string>
-    <string name="settings_storage_title">المساحة اللي المكتبة واخداها</string>
-    <string name="settings_storage_body">بيمسح نسخ الملفات المحفوظة ويسيب السجل</string>
-    <string name="settings_storage_used">%1$s في %2$d ملف</string>
-    <string name="settings_storage_empty">مفيش ملفات محفوظة</string>
-    <string name="settings_how_title">إزاي التطبيق بيشتغل</string>
-    <string name="settings_how_body">خطوات التفعيل وحدود أندرويد</string>
-    <string name="settings_about_title">عن التطبيق</string>
-    <string name="settings_version">الإصدار %1$s</string>
-    <string name="settings_repo">المستودع على GitHub</string>
-    <string name="settings_license">رخصة MIT</string>
+    <string name="settings_light">Light</string>
+    <string name="settings_dark">Dark</string>
+    <string name="settings_storage_title">Space used by the library</string>
+    <string name="settings_storage_body">Clears the saved file copies and keeps the list</string>
+    <string name="settings_storage_used">%1$s in %2$d files</string>
+    <string name="settings_storage_empty">No saved files</string>
+    <string name="settings_how_title">How the app works</string>
+    <string name="settings_how_body">Activation steps and the Android limits</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_repo">Repository on GitHub</string>
+    <string name="settings_license">MIT licence</string>
 
     <!-- How it works -->
-    <string name="help_title">إزاي التطبيق بيشتغل</string>
-    <string name="help_intro_title">التفعيل بيحصل جوه العالم</string>
-    <string name="help_intro_body">من هنا بنستورد الحزمة ونسلمها لماينكرافت بس. اللعبة هي اللي بتسطّبها وتفعّلها جوه العالم اللي تختاره.</string>
-    <string name="help_no_folder_title">مفيش وصول لمجلد اللعبة</string>
-    <string name="help_no_folder_body">أندرويد بيمنع أي تطبيق يدخل مجلد ماينكرافت، عشان كده التطبيق بيحفظ نسخة عنده ويبعتها للعبة بأمان.</string>
-    <string name="help_library_title">المكتبة سجل، مش مراية</string>
-    <string name="help_library_body">تقدر تعيد تسليم أي حزمة للعبة في أي وقت من غير نت. ولو مسحتها من هنا، اللي جوه ماينكرافت مش هيتأثر.</string>
-    <string name="help_link_title">لينك أو مشاركة</string>
-    <string name="help_link_body">لو معاك لينك مباشر للملف، الصقه في «استيراد» ← «من لينك» والتطبيق ينزّله ويستورده. ولو نزّلت الملف من المتصفح، شاركه للتطبيق من زرار المشاركة وهو هيعمل نفس الحاجة. اللينكات اللي بتفتح صفحة تحميل مش بتشتغل كده، والتطبيق هيقولك تنزّل الملف من الصفحة وتستورده من ملف.</string>
-    <string name="help_steps_title">خطوات التفعيل جوه ماينكرافت</string>
-    <string name="help_step_1">افتح ماينكرافت وروح للعالم بتاعك</string>
-    <string name="help_step_2">اضغط على تعديل العالم</string>
-    <string name="help_step_3">ادخل على الحزم (الموارد أو السلوك)</string>
-    <string name="help_step_4">اختار الحزمة واضغط تفعيل</string>
-    <string name="help_footer">التطبيق مش بيطلب روت ولا حساب ولا صلاحية لكل الملفات.</string>
-
+    <string name="help_title">How the app works</string>
+    <string name="help_intro_title">Enabling happens inside the world</string>
+    <string name="help_intro_body">This app only imports the pack and hands it to Minecraft. The game installs it and enables it inside the world you choose.</string>
+    <string name="help_no_folder_title">No access to the game folder</string>
+    <string name="help_no_folder_body">Android blocks every app from the Minecraft folder, so the app keeps its own copy and sends it to the game safely.</string>
+    <string name="help_library_title">The library is a record, not a mirror</string>
+    <string name="help_library_body">You can hand any pack to the game again at any time, offline. Deleting it here does not touch anything inside Minecraft.</string>
+    <string name="help_link_title">A link, or a share</string>
+    <string name="help_link_body">If you have a direct link to the file, paste it in Import, From a link, and the app downloads and imports it. If you downloaded the file in your browser, share it to the app and it does the same thing. Links that open a download page do not work that way: the app says so, and you download the file from the page and import it from a file.</string>
+    <string name="help_steps_title">Enabling inside Minecraft</string>
+    <string name="help_step_1">Open Minecraft and go to your world</string>
+    <string name="help_step_2">Tap Edit on the world</string>
+    <string name="help_step_3">Open Packs (resource or behaviour)</string>
+    <string name="help_step_4">Pick the pack and tap Activate</string>
+    <string name="help_footer">The app does not ask for root, an account, or all-files access.</string>
+    <!-- Content descriptions -->
+    <string name="cd_app_icon">App icon</string>
+    <string name="cd_more">More options</string>
+    <!-- Not translated: same text in every language. -->
+    <string name="app_name" translatable="false">Modon MC</string>
     <string name="repo_url_display" translatable="false">github.com/waaedahmed-maker/Modon-MC</string>
     <string name="license_name" translatable="false">MIT</string>
-    <!-- Content descriptions -->
-    <string name="cd_app_icon">شعار التطبيق</string>
-    <string name="cd_more">خيارات أكتر</string>
+    <!-- Worlds -->
+    <string name="tab_worlds">Worlds</string>
+    <string name="worlds_title">Worlds</string>
+    <string name="worlds_count">%1$d worlds</string>
+    <string name="worlds_files">%1$d files</string>
+    <string name="worlds_empty_title">No worlds yet</string>
+    <string name="worlds_empty_body">Import or download a .mcworld file and it shows up here, separate from your packs.</string>
+    <string name="worlds_info_title">Only the worlds this app holds</string>
+    <string name="worlds_info_body">Minecraft keeps its worlds in Android/data/com.mojang.minecraftpe, and Android 11 and later blocks every app from reading that folder. So this list shows the worlds you imported or downloaded here, not the ones already inside the game. Open a world here to send it to the game.</string>
+    <string name="worlds_details">Details</string>
+    <string name="worlds_back">Back</string>
+    <string name="world_detail_title">World</string>
+    <string name="world_detail_name">World name</string>
+    <string name="world_detail_size">Size</string>
+    <string name="world_detail_added">Added</string>
+    <string name="world_detail_files">Files inside</string>
+    <string name="world_detail_status">Status</string>
+    <string name="world_detail_unknown">Not readable</string>
+    <string name="world_export_title">Take a copy off the phone</string>
+    <string name="world_export_body">Saves the .mcworld file to your Downloads folder, so you can move it to a computer or another phone. The copy in Downloads is a file, not an installed world.</string>
+    <string name="action_export_world">Save a copy to Downloads</string>
+    <string name="action_exporting">Saving the copy…</string>
+    <string name="world_export_saved">Saved to %1$s</string>
+    <string name="world_export_permission">Android 8 and 9 need storage permission to write to Downloads. Allow it and try again.</string>
+    <string name="world_export_failed">The copy could not be saved. Check the free space and try again.</string>
+    <string name="world_export_missing">The saved copy of this world is gone. Import the file again first.</string>
 </resources>

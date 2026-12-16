@@ -124,16 +124,26 @@ object PackImporter {
         store: LibraryStore
     ): ImportOutcome {
         val info = PackInspector.inspect(target, kind)
+        val id = UUID.randomUUID().toString()
+
+        // One unzip at import time, not on every scroll: the icon lands in the
+        // app's cache and the row reads it from there. A pack with no icon, or
+        // an archive that cannot be read, simply has none.
+        val icon = File(store.iconsDir(), id + ".png")
+        val hasIcon = PackIcon.extract(target, icon)
 
         val item = PackItem(
-            id = UUID.randomUUID().toString(),
+            id = id,
             displayName = info.manifestName
                 ?: originalName.substringBeforeLast('.').ifBlank { originalName },
             fileName = target.name,
             kind = kind,
             sizeBytes = target.length(),
             importedAt = System.currentTimeMillis(),
-            content = info.content
+            content = info.content,
+            levelName = info.levelName,
+            entryCount = info.entryCount,
+            hasIcon = hasIcon
         )
         store.add(item)
 

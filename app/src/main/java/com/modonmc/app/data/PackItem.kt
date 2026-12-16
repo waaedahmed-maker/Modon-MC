@@ -57,7 +57,22 @@ data class PackItem(
     val sizeBytes: Long,
     val importedAt: Long,
     val deliveredAt: Long? = null,
-    val content: PackContent = PackContent.UNKNOWN
+    val content: PackContent = PackContent.UNKNOWN,
+    /** The world's own name, read from levelname.txt inside a .mcworld. */
+    val levelName: String? = null,
+    /** Files inside the archive. 0 when the archive could not be read. */
+    val entryCount: Int = 0,
+    /**
+     * True when a pack_icon.png was extracted into the app's icon cache for
+     * this row. Computed from disk when the library is loaded, never stored in
+     * library.json.
+     */
+    val hasIcon: Boolean = false
 ) {
     val isDelivered: Boolean get() = deliveredAt != null
+
+    val isWorld: Boolean get() = kind == PackKind.WORLD
+
+    /** What the row calls the item: the world's own name wins when there is one. */
+    val title: String get() = levelName?.takeIf { it.isNotBlank() } ?: displayName
 }

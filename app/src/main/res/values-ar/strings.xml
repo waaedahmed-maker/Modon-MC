@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic. English is the default locale and lives in values/. -->
+<resources>
+
+    <!-- Navigation -->
+    <string name="tab_library">المكتبة</string>
+    <string name="tab_import">استيراد</string>
+    <string name="tab_settings">الإعدادات</string>
+
+    <!-- Library -->
+    <string name="library_title">المكتبة</string>
+    <string name="library_count">%1$d حزمة</string>
+    <string name="library_empty_title">المكتبة فاضية</string>
+    <string name="library_empty_body">استورد أول حزمة وهتلاقيها هنا. التطبيق بيحفظ نسخة عنده وبيسلّمها لماينكرافت.</string>
+    <string name="library_info_title">التفعيل بيحصل جوه العالم</string>
+    <string name="library_info_body">من هنا بنستورد بس. ماينكرافت هي اللي بتسطّب وتفعّل.</string>
+    <string name="library_info_action">شوف الخطوات</string>
+    <string name="library_menu_delete">امسح من المكتبة</string>
+    <string name="library_menu_open">افتح في ماينكرافت</string>
+    <string name="library_missing_file">الملف المحفوظ مش موجود. امسح السطر واستورد الحزمة تاني.</string>
+
+    <string name="type_world">عالم</string>
+    <string name="type_addon">إضافة</string>
+    <string name="type_pack">حزمة</string>
+    <string name="type_bundle">إضافة</string>
+    <string name="type_behavior">سلوك</string>
+    <string name="type_resource">موارد</string>
+
+    <string name="status_delivered">اتسلمت للعبة</string>
+    <string name="status_not_delivered">لسه ما اتسلمتش</string>
+
+    <!-- Actions -->
+    <string name="action_import_pack">استورد حزمة</string>
+    <string name="action_add_addon">أضف إضافة</string>
+    <string name="action_add_resource">أضف حزمة موارد</string>
+    <string name="action_add_world">أضف عالم</string>
+    <string name="action_open_in_minecraft">افتح في ماينكرافت</string>
+    <string name="action_keep_in_library">سيبها في المكتبة</string>
+    <string name="action_delete_from_library">امسح من المكتبة</string>
+    <string name="action_import_another">استورد حزمة تانية</string>
+    <string name="action_delete">امسح</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_confirm">أيوه</string>
+    <string name="action_close">خلاص</string>
+    <string name="action_clear_old_files">فضّي الملفات القديمة</string>
+    <string name="action_clear_library">امسح كل المكتبة</string>
+
+    <!-- Delete / clear dialogs -->
+    <string name="delete_title">تمسح الحزمة من المكتبة؟</string>
+    <string name="delete_body">هتتشال من المكتبة والنسخة المحفوظة في التطبيق هتتمسح. اللي جوه ماينكرافت مش هيتأثر.</string>
+    <string name="clear_title">تمسح الملفات المحفوظة؟</string>
+    <string name="clear_body">النسخ المحفوظة في التطبيق هتتمسح والمساحة هتتفضّى، والسجل هيفضل في المكتبة. الحزم اللي جوه ماينكرافت مش هتتأثر.</string>
+
+    <!-- Import -->
+    <string name="import_title">استيراد</string>
+    <string name="import_pick_title">من ملف</string>
+    <string name="import_pick_body">اختار الملف من التنزيلات أو مدير الملفات.</string>
+    <string name="import_supported">بندعم .mcpack و .mcaddon و .mcworld</string>
+    <string name="import_addon_hint">.mcaddon بيجيب السلوك والموارد مع بعض، أو .mcpack فيه سلوك</string>
+    <string name="import_resource_hint">.mcpack فيه موارد بس: خامات، أصوات، واجهة</string>
+    <string name="import_world_hint">.mcworld</string>
+    <string name="import_mismatch_resource">الملف ده حزمة موارد مش إضافة، بس سلمناه لماينكرافت برضه.</string>
+    <string name="import_mismatch_addon">الملف ده إضافة مش حزمة موارد، بس سلمناه لماينكرافت برضه.</string>
+    <string name="import_mismatch_world">الملف ده عالم مش حزمة، بس سلمناه لماينكرافت برضه.</string>
+    <string name="import_copying">بنجهّز الحزمة…</string>
+    <string name="import_success_title">الحزمة راحت لماينكرافت</string>
+    <string name="import_success_body">كمّل جوه اللعبة: افتح العالم، تعديل، الحزم، فعّل الحزمة.</string>
+    <string name="import_saved_title">اتحفظت في المكتبة</string>
+    <string name="import_saved_body">تقدر تسلّمها لماينكرافت في أي وقت من المكتبة.</string>
+    <string name="import_failed_title">الاستيراد ما كملش</string>
+    <string name="error_wrong_type">الملف ده مش حزمة ماينكرافت. بندعم .mcpack و .mcaddon و .mcworld بس.</string>
+    <string name="error_copy_failed">مقدرناش نقرا الملف أو نحفظه. جرّب تختاره تاني.</string>
+    <string name="error_no_minecraft_title">ماينكرافت مش متسطّبة</string>
+    <string name="error_no_minecraft_body">الحزمة اتحفظت في المكتبة، بس محتاجة ماينكرافت عشان تتسطّب. نزّل اللعبة وبعدها افتحها من المكتبة.</string>
+    <string name="error_launch_failed">ماينكرافت موجودة بس ما فتحتش الحزمة. افتح اللعبة يدوي وجرّب تاني من المكتبة.</string>
+    <string name="error_no_handler_title">مفيش تطبيق يفتح النوع ده</string>
+    <string name="error_no_handler_body">الحزمة محفوظة في المكتبة، بس مفيش تطبيق على الجهاز بيفتح الملف ده. اتأكد إن ماينكرافت متسطبة.</string>
+
+    <!-- Download from a link -->
+    <string name="import_link_title">من لينك</string>
+    <string name="import_link_body">الصق لينك مباشر لملف .mcaddon أو .mcpack أو .mcworld.</string>
+    <string name="import_link_hint">https://example.com/pack.mcaddon</string>
+    <string name="import_link_note">اللينك المباشر بس. لو اللينك صفحة تحميل، التطبيق هيقولك كده، وتنزّل الملف من المتصفح وتستورده من «من ملف».</string>
+    <string name="action_download">نزّل</string>
+    <string name="action_cancel_download">إلغاء التنزيل</string>
+    <string name="import_downloading">بننزّل الحزمة…</string>
+    <string name="import_downloading_percent">بننزّل الحزمة… %1$d%%</string>
+    <string name="import_download_speed_kb_s">السرعة: %1$.1f كيلوبايت/ث</string>
+    <string name="import_download_speed_mb_s">السرعة: %1$.1f ميجابايت/ث</string>
+    <string name="import_download_size_known">تم تنزيل %1$s من %2$s</string>
+    <string name="import_download_size_unknown">تم تنزيل %1$s</string>
+    <string name="error_not_a_link">ده مش لينك. الصق لينك بيبدأ بـ https:// أو http://.</string>
+    <string name="error_html_page">اللينك ده بيفتح صفحة ويب، مش ملف حزمة. التطبيق بينزّل الملف نفسه بس، والصفحة دي مش بتنزّله. افتح اللينك في المتصفح، دوس على زرار التحميل، وبعدين استورد الملف من «استيراد» ← «من ملف». ولو المتصفح نزّل الملف، تقدر كمان تشاركه للتطبيق من زرار المشاركة.</string>
+    <string name="error_too_large">الملف أكبر من الحد المسموح (%1$s). نزّله على الكمبيوتر أو اختار حزمة أصغر.</string>
+    <string name="error_download_failed">التنزيل ما كملش. اتأكد من الاتصال واللينك وجرّب تاني.</string>
+    <string name="error_download_cancelled">اتلغى التنزيل. مفيش حاجة اتسجلت في المكتبة.</string>
+    <string name="library_file_cleared">النسخة المحفوظة اتشالت — استوردها تاني لو محتاجها.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_theme">المظهر</string>
+    <string name="settings_system">حسب النظام</string>
+    <string name="settings_arabic">العربية</string>
+    <string name="settings_english">English</string>
+    <string name="settings_light">فاتح</string>
+    <string name="settings_dark">غامق</string>
+    <string name="settings_storage_title">المساحة اللي المكتبة واخداها</string>
+    <string name="settings_storage_body">بيمسح نسخ الملفات المحفوظة ويسيب السجل</string>
+    <string name="settings_storage_used">%1$s في %2$d ملف</string>
+    <string name="settings_storage_empty">مفيش ملفات محفوظة</string>
+    <string name="settings_how_title">إزاي التطبيق بيشتغل</string>
+    <string name="settings_how_body">خطوات التفعيل وحدود أندرويد</string>
+    <string name="settings_about_title">عن التطبيق</string>
+    <string name="settings_version">الإصدار %1$s</string>
+    <string name="settings_repo">المستودع على GitHub</string>
+    <string name="settings_license">رخصة MIT</string>
+
+    <!-- How it works -->
+    <string name="help_title">إزاي التطبيق بيشتغل</string>
+    <string name="help_intro_title">التفعيل بيحصل جوه العالم</string>
+    <string name="help_intro_body">من هنا بنستورد الحزمة ونسلمها لماينكرافت بس. اللعبة هي اللي بتسطّبها وتفعّلها جوه العالم اللي تختاره.</string>
+    <string name="help_no_folder_title">مفيش وصول لمجلد اللعبة</string>
+    <string name="help_no_folder_body">أندرويد بيمنع أي تطبيق يدخل مجلد ماينكرافت، عشان كده التطبيق بيحفظ نسخة عنده ويبعتها للعبة بأمان.</string>
+    <string name="help_library_title">المكتبة سجل، مش مراية</string>
+    <string name="help_library_body">تقدر تعيد تسليم أي حزمة للعبة في أي وقت من غير نت. ولو مسحتها من هنا، اللي جوه ماينكرافت مش هيتأثر.</string>
+    <string name="help_link_title">لينك أو مشاركة</string>
+    <string name="help_link_body">لو معاك لينك مباشر للملف، الصقه في «استيراد» ← «من لينك» والتطبيق ينزّله ويستورده. ولو نزّلت الملف من المتصفح، شاركه للتطبيق من زرار المشاركة وهو هيعمل نفس الحاجة. اللينكات اللي بتفتح صفحة تحميل مش بتشتغل كده، والتطبيق هيقولك تنزّل الملف من الصفحة وتستورده من ملف.</string>
+    <string name="help_steps_title">خطوات التفعيل جوه ماينكرافت</string>
+    <string name="help_step_1">افتح ماينكرافت وروح للعالم بتاعك</string>
+    <string name="help_step_2">اضغط على تعديل العالم</string>
+    <string name="help_step_3">ادخل على الحزم (الموارد أو السلوك)</string>
+    <string name="help_step_4">اختار الحزمة واضغط تفعيل</string>
+    <string name="help_footer">التطبيق مش بيطلب روت ولا حساب ولا صلاحية لكل الملفات.</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_app_icon">شعار التطبيق</string>
+    <string name="cd_more">خيارات أكتر</string>
+    <!-- Worlds -->
+    <string name="tab_worlds">العوالم</string>
+    <string name="worlds_title">العوالم</string>
+    <string name="worlds_count">%1$d عالم</string>
+    <string name="worlds_files">%1$d ملف</string>
+    <string name="worlds_empty_title">مفيش عوالم لسه</string>
+    <string name="worlds_empty_body">استورد أو نزّل ملف .mcworld وهتلاقيه هنا، لوحده بعيد عن الحزم.</string>
+    <string name="worlds_info_title">العوالم اللي التطبيق حافظها بس</string>
+    <string name="worlds_info_body">ماينكرافت بتحفظ عوالمها في Android/data/com.mojang.minecraftpe، وأندرويد 11 وطالع بيمنع أي تطبيق يقرا المجلد ده. عشان كده القايمة دي فيها العوالم اللي استوردتها أو نزّلتها من هنا، مش اللي جوه اللعبة. افتح العالم من هنا عشان تبعته للعبة.</string>
+    <string name="worlds_details">التفاصيل</string>
+    <string name="worlds_back">رجوع</string>
+    <string name="world_detail_title">عالم</string>
+    <string name="world_detail_name">اسم العالم</string>
+    <string name="world_detail_size">الحجم</string>
+    <string name="world_detail_added">تاريخ الإضافة</string>
+    <string name="world_detail_files">عدد الملفات</string>
+    <string name="world_detail_status">الحالة</string>
+    <string name="world_detail_unknown">مش مقروء</string>
+    <string name="world_export_title">خد نسخة برة الموبايل</string>
+    <string name="world_export_body">بيحفظ ملف .mcworld في مجلد التنزيلات، عشان تنقله للكمبيوتر أو لموبايل تاني. النسخة اللي في التنزيلات ملف، مش عالم متسطّب.</string>
+    <string name="action_export_world">احفظ نسخة في التنزيلات</string>
+    <string name="action_exporting">بنحفظ النسخة…</string>
+    <string name="world_export_saved">اتحفظت في %1$s</string>
+    <string name="world_export_permission">أندرويد 8 و9 محتاجين صلاحية التخزين عشان يكتبوا في التنزيلات. وافق وجرّب تاني.</string>
+    <string name="world_export_failed">النسخة ما اتحفظتش. اتأكد من المساحة الفاضية وجرّب تاني.</string>
+    <string name="world_export_missing">النسخة المحفوظة من العالم ده مش موجودة. استورد الملف تاني الأول.</string>
+</resources>

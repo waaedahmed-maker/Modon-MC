@@ -20,6 +20,18 @@ class LibraryStore(private val context: Context) {
         return dir
     }
 
+    /**
+     * Where extracted pack icons live. One small PNG per row, named after the
+     * row's id, so the list never has to open the archive to draw a thumbnail.
+     */
+    fun iconsDir(): File {
+        val dir = File(context.filesDir, "icons")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    fun iconFileFor(item: PackItem): File = File(iconsDir(), item.id + ".png")
+
     fun load(): List<PackItem> {
         val file = libraryFile
         if (!file.exists()) return emptyList()
@@ -50,9 +62,10 @@ class LibraryStore(private val context: Context) {
         return items
     }
 
-    /** Removes the entry and its stored copy. */
+    /** Removes the entry, its stored copy, and its cached icon. */
     fun delete(item: PackItem): List<PackItem> {
         runCatching { fileFor(item).delete() }
+        runCatching { iconFileFor(item).delete() }
         val items = load().filterNot { it.id == item.id }
         save(items)
         return items
@@ -113,7 +126,12 @@ class LibraryStore(private val context: Context) {
             // and the UI then labels them from their extension.
             content = runCatching { PackContent.valueOf(json.optString("content")) }
                 .getOrNull()
-                ?: PackContent.UNKNOWN
+                ?: PackContent.UNKNOWN,
+            levelName = json.optString("levelName").takeIf { it.isNotEmpty() },
+            entryCount = json.optInt("entryCount", 0),
+            // Not stored: the icon cache is the truth, so a cleared cache shows
+            // the type chip again instead of a broken image.
+            hasIcon = File(iconsDir(), id + ".png").exists()
         )
     }
 
@@ -126,5 +144,7 @@ class LibraryStore(private val context: Context) {
         put("importedAt", item.importedAt)
         if (item.deliveredAt != null) put("deliveredAt", item.deliveredAt) else put("deliveredAt", JSONObject.NULL)
         put("content", item.content.name)
+        item.levelName?.let { put("levelName", it) }
+        put("entryCount", item.entryCount)
     }
 }

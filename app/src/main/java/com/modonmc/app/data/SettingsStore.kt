@@ -29,8 +29,13 @@ class SettingsStore(context: Context) {
 
         const val SYSTEM = "system"
 
-        /** Arabic on first run, as the design asks. Changeable in Settings. */
-        const val DEFAULT_LANGUAGE = "ar"
+        /**
+         * English on first run. English is the default resource set in
+         * res/values and Arabic is the alternative in res/values-ar, so a phone
+         * whose system language is neither still opens in English.
+         * Changeable in Settings.
+         */
+        const val DEFAULT_LANGUAGE = "en"
         const val ARABIC = "ar"
         const val ENGLISH = "en"
         const val LIGHT = "light"

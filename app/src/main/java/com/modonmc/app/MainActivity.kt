@@ -1,13 +1,17 @@
 package com.modonmc.app
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -33,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.modonmc.app.data.HandoffResult
 import com.modonmc.app.data.ImportError
+import com.modonmc.app.data.ExportError
+import com.modonmc.app.data.ExportResult
 import com.modonmc.app.data.ImportOutcome
 import com.modonmc.app.data.LinkDownloader
 import com.modonmc.app.data.LibraryStore
@@ -41,6 +48,7 @@ import com.modonmc.app.data.PackImporter
 import com.modonmc.app.data.PackItem
 import com.modonmc.app.data.PackRequest
 import com.modonmc.app.data.SettingsStore
+import com.modonmc.app.data.WorldExporter
 import com.modonmc.app.data.toImportError
 import com.modonmc.app.ui.HelpDialog
 import com.modonmc.app.ui.ImportScreen
@@ -48,12 +56,13 @@ import com.modonmc.app.ui.ImportUiState
 import com.modonmc.app.ui.LibraryScreen
 import com.modonmc.app.ui.REPO_URL
 import com.modonmc.app.ui.SettingsScreen
+import com.modonmc.app.ui.WorldsScreen
 import com.modonmc.app.ui.theme.ModonTheme
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
-private enum class AppScreen { LIBRARY, IMPORT, SETTINGS }
+private enum class AppScreen { LIBRARY, WORLDS, IMPORT, SETTINGS }
 
 class MainActivity : ComponentActivity() {
 
@@ -71,6 +80,15 @@ class MainActivity : ComponentActivity() {
     private var showHelp by mutableStateOf(false)
     private var message by mutableStateOf<String?>(null)
 
+    /** Which world is open in the Worlds tab; null means the list. */
+    private var selectedWorld by mutableStateOf<PackItem?>(null)
+
+    /** The world being copied out, while its export runs. */
+    private var exportingId by mutableStateOf<String?>(null)
+
+    /** Set when the storage permission is requested before an export. */
+    private var pendingExportWorld: PackItem? = null
+
     /** Which entry point opened the picker, so the result can be compared to it. */
     private var pendingRequest = PackRequest.ADDON
 
@@ -81,6 +99,22 @@ class MainActivity : ComponentActivity() {
     private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) startImport(pendingRequest, uri)
     }
+
+    /**
+     * Only used on Android 8 and 9. From Android 10 the world copy goes out
+     * through MediaStore, which needs no permission at all.
+     */
+    private val requestStoragePermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val world = pendingExportWorld
+            pendingExportWorld = null
+            if (world == null) return@registerForActivityResult
+            if (granted) {
+                startExport(world)
+            } else {
+                message = getString(R.string.world_export_permission)
+            }
+        }
 
     /**
      * Applies the saved language before the activity builds its resources, so
@@ -130,6 +164,11 @@ class MainActivity : ComponentActivity() {
                     onCancelDownload = { cancelDownload() },
                     onOpen = { openPack(it) },
                     onDelete = { deletePack(it) },
+                    iconPath = { item -> if (item.hasIcon) store.iconFileFor(item).absolutePath else null },
+                    selectedWorld = selectedWorld,
+                    exportingId = exportingId,
+                    onSelectWorld = { selectedWorld = it },
+                    onExportWorld = { exportWorld(it) },
                     onResetImport = { importState = ImportUiState.Idle },
                     onLanguage = { changeLanguage(it) },
                     onTheme = { changeTheme(it) },
@@ -349,6 +388,9 @@ class MainActivity : ComponentActivity() {
         when (PackImporter.openFromLibrary(this, store, item)) {
             is HandoffResult.Launched -> {
                 packs = store.load()
+                selectedWorld?.let { current ->
+                    selectedWorld = packs.firstOrNull { it.id == current.id }
+                }
             }
 
             is HandoffResult.NotInstalled -> {
@@ -371,7 +413,49 @@ class MainActivity : ComponentActivity() {
 
     private fun deletePack(item: PackItem) {
         packs = store.delete(item)
+        if (selectedWorld?.id == item.id) selectedWorld = null
         refreshStorage()
+    }
+
+    /**
+     * Copies a world out to the phone's Downloads folder.
+     *
+     * Android 10 and later write through MediaStore with no permission. Android
+     * 8 and 9 need WRITE_EXTERNAL_STORAGE for the public Downloads directory, so
+     * it is requested first and the export runs once it is granted.
+     */
+    private fun exportWorld(world: PackItem) {
+        val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            ) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            pendingExportWorld = world
+            requestStoragePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            return
+        }
+        startExport(world)
+    }
+
+    private fun startExport(world: PackItem) {
+        exportingId = world.id
+        val file = store.fileFor(world)
+        val name = world.title
+        Thread {
+            val result = WorldExporter.export(applicationContext, file, name)
+            runOnUiThread {
+                exportingId = null
+                message = when (result) {
+                    is ExportResult.Saved -> getString(R.string.world_export_saved, result.location)
+                    is ExportResult.Failed -> when (result.error) {
+                        ExportError.PERMISSION -> getString(R.string.world_export_permission)
+                        ExportError.SOURCE_MISSING -> getString(R.string.world_export_missing)
+                        ExportError.FAILED -> getString(R.string.world_export_failed)
+                    }
+                }
+            }
+        }.start()
     }
 
     private fun clearFiles() {
@@ -425,6 +509,11 @@ private fun AppRoot(
     onCancelDownload: () -> Unit,
     onOpen: (PackItem) -> Unit,
     onDelete: (PackItem) -> Unit,
+    iconPath: (PackItem) -> String?,
+    selectedWorld: PackItem?,
+    exportingId: String?,
+    onSelectWorld: (PackItem?) -> Unit,
+    onExportWorld: (PackItem) -> Unit,
     onResetImport: () -> Unit,
     onLanguage: (String) -> Unit,
     onTheme: (String) -> Unit,
@@ -454,6 +543,12 @@ private fun AppRoot(
                     label = { Text(stringResource(R.string.tab_library)) }
                 )
                 NavigationBarItem(
+                    selected = screen == AppScreen.WORLDS,
+                    onClick = { onScreen(AppScreen.WORLDS) },
+                    icon = { Icon(Icons.Filled.Place, contentDescription = null) },
+                    label = { Text(stringResource(R.string.tab_worlds)) }
+                )
+                NavigationBarItem(
                     selected = screen == AppScreen.IMPORT,
                     onClick = { onScreen(AppScreen.IMPORT) },
                     icon = { Icon(Icons.Filled.AddCircle, contentDescription = null) },
@@ -475,12 +570,26 @@ private fun AppRoot(
         ) {
             when (screen) {
                 AppScreen.LIBRARY -> LibraryScreen(
-                    packs = packs,
+                    packs = packs.filterNot { it.isWorld },
                     missingFiles = missingFiles,
+                    iconPath = iconPath,
                     onImport = { onScreen(AppScreen.IMPORT) },
                     onOpen = onOpen,
                     onDelete = onDelete,
                     onShowHelp = onShowHelp
+                )
+
+                AppScreen.WORLDS -> WorldsScreen(
+                    worlds = packs.filter { it.isWorld },
+                    selected = selectedWorld,
+                    missingFiles = missingFiles,
+                    exportingId = exportingId,
+                    iconPath = iconPath,
+                    onSelect = onSelectWorld,
+                    onOpen = onOpen,
+                    onExport = onExportWorld,
+                    onDelete = onDelete,
+                    onImport = { onScreen(AppScreen.IMPORT) }
                 )
 
                 AppScreen.IMPORT -> ImportScreen(

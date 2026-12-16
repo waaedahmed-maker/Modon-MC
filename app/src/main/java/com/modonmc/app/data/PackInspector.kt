@@ -28,17 +28,26 @@ import java.util.zip.ZipInputStream
  */
 object PackInspector {
 
-    data class Info(val content: PackContent, val manifestName: String?)
+    data class Info(
+        val content: PackContent,
+        val manifestName: String?,
+        /** Only for a .mcworld: the name inside levelname.txt, when present. */
+        val levelName: String? = null,
+        /** Files inside the archive. 0 when it could not be read. */
+        val entryCount: Int = 0
+    )
 
     private const val MAX_ENTRIES = 4000
     private const val MAX_MANIFEST_BYTES = 512 * 1024
     private const val MAX_NESTED_PACK_BYTES = 16 * 1024 * 1024
+    private const val MAX_LEVELNAME_BYTES = 8 * 1024
 
     fun inspect(file: File, kind: PackKind): Info {
-        if (kind == PackKind.WORLD) return Info(PackContent.WORLD, null)
+        if (kind == PackKind.WORLD) return readWorld(file)
 
         val moduleTypes = mutableSetOf<String>()
         var manifestName: String? = null
+        var entryCount = 0
 
         try {
             ZipFile(file).use { zip ->
@@ -47,6 +56,7 @@ object PackInspector {
                 while (entries.hasMoreElements() && seen < MAX_ENTRIES) {
                     val entry = entries.nextElement()
                     seen += 1
+                    if (!entry.isDirectory) entryCount += 1
                     if (entry.isDirectory) continue
                     val name = entry.name
 
@@ -65,7 +75,57 @@ object PackInspector {
             // Not a zip, truncated, or unreadable. Fall through as UNKNOWN.
         }
 
-        return Info(classify(moduleTypes), manifestName)
+        return Info(classify(moduleTypes), manifestName, null, entryCount)
+    }
+
+    /**
+     * A .mcworld is a zip of world files. Two things are worth reading from it:
+     * how many files it holds, and the world's own name, which the game keeps in
+     * `levelname.txt` next to `level.dat`.
+     *
+     * The file may sit at the root of the zip or inside a single top folder, so
+     * both are looked for. Anything unreadable leaves the name null and the count
+     * zero, and the detail screen says the archive could not be read rather than
+     * inventing values.
+     */
+    private fun readWorld(file: File): Info {
+        var entryCount = 0
+        var levelName: String? = null
+        var rootLevelName: String? = null
+
+        try {
+            ZipFile(file).use { zip ->
+                val entries = zip.entries()
+                var seen = 0
+                while (entries.hasMoreElements() && seen < MAX_ENTRIES) {
+                    val entry = entries.nextElement()
+                    seen += 1
+                    if (entry.isDirectory) continue
+                    entryCount += 1
+
+                    val lower = entry.name.lowercase()
+                    if (!lower.endsWith("levelname.txt")) continue
+                    val text = zip.getInputStream(entry).use { readText(it, MAX_LEVELNAME_BYTES) }
+                    val name = text?.trim()?.takeIf { it.isNotEmpty() }
+                    if (name == null) continue
+                    // A levelname.txt at the root beats one inside a folder.
+                    if (entry.name.count { it == '/' } == 0) {
+                        if (rootLevelName == null) rootLevelName = name
+                    } else if (levelName == null) {
+                        levelName = name
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // Not a zip, or unreadable. Reported as zero files and no name.
+        }
+
+        return Info(
+            content = PackContent.WORLD,
+            manifestName = null,
+            levelName = rootLevelName ?: levelName,
+            entryCount = entryCount
+        )
     }
 
     private fun isNestedPack(name: String): Boolean {

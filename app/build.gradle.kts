@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -11,16 +13,47 @@ android {
         applicationId = "com.modonmc.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.1.0"
+    }
+
+    // The release key lives outside the repo: a keystore.properties file that is
+    // gitignored, pointing at a .jks that is also gitignored. The keystore itself
+    // is kept in the vault ("Modon MC release keystore"), never in git.
+    //
+    // With no keystore.properties (a CI run, a fresh clone) the release build
+    // type falls back to the debug key so `assembleRelease` still produces an
+    // installable file instead of failing. A signed release is built where the
+    // properties file exists.
+    val keystorePropertiesFile = rootProject.file("keystore.properties")
+    val keystoreProperties = Properties().apply {
+        if (keystorePropertiesFile.exists()) {
+            keystorePropertiesFile.inputStream().use { load(it) }
+        }
+    }
+    val hasReleaseKeystore = keystoreProperties.getProperty("storeFile") != null &&
+        rootProject.file(keystoreProperties.getProperty("storeFile")).exists()
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // A debug-signed release build so CI always produces an installable
-            // APK without any committed keystore. Not for Play Store upload.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                // Fallback only: an installable test build, debug-signed.
+                signingConfigs.getByName("debug")
+            }
         }
     }
 
